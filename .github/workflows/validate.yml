@@ -41,11 +41,12 @@ jobs:
           # Inline the rule schema so $ref resolves without a registry
           rule_schema_path = pathlib.Path("schema/rule.schema.json")
           rule_schema = json.loads(rule_schema_path.read_text())
+          budget_schema = json.loads(pathlib.Path("schema/budget.schema.json").read_text())
 
           resolver = jsonschema.RefResolver(
               base_uri=schema.get("$id", ""),
               referrer=schema,
-              store={rule_schema["$id"]: rule_schema},
+              store={rule_schema["$id"]: rule_schema, budget_schema["$id"]: budget_schema},
           )
 
           examples = sorted(pathlib.Path("examples").glob("*.nomos"))
@@ -119,6 +120,11 @@ jobs:
         working-directory: suite-vectors
         run: python generate.py | cmp - vectors.json
 
+      - name: SPEC-016 budget vectors through the Python reference
+        run: python budget-vectors/check.py budget-vectors/vectors.json
+      - name: SPEC-016 vectors reproduce byte for byte
+        run: python budget-vectors/generate.py | cmp - budget-vectors/vectors.json
+
       - name: SPEC-011 tool-binding vectors through the Python reference
         run: python binding-vectors/check.py binding-vectors/vectors.json
 
@@ -164,6 +170,9 @@ jobs:
           npx tsx chain-of-trust-vectors/check.ts
           npx tsx chain-of-trust-vectors/check-1.9.ts vectors-1.11.json
           npx tsx prototype/chain-of-trust/test.ts
+
+      - name: SPEC-016 budget vectors through the JavaScript implementation written from the text
+        run: node budget-vectors/check.mjs budget-vectors/vectors.json
 
       - name: SPEC-010 vectors through the independent Node verifier and the prototype
         run: |

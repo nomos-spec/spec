@@ -1,7 +1,8 @@
 # NOMOS-SPEC-009: Discovery and Submission
 
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.3.0
+**Revised:** 2026-11-29 (0.3.0: budgets, NOMOS-SPEC-016; see the changelog)
 **Extends:** NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-007 rev. 1.9.0, NOMOS-SPEC-010 0.2.0
 **Proposed:** 2026-10-26
 **Implements:** RFC-0001 change 8
@@ -77,6 +78,11 @@ A **document** is a JSON object served over HTTPS at a well-known path on its ow
     }
   ],
   "local_facts":        ["vendor_blocked"],              // facts it supplies itself (source relying_party)
+  "budgets": [                                           // OPTIONAL: its own budgets (NOMOS-SPEC-016 §12)
+    { "budget": "rp:payments_daily", "applies_to": ["purchase"],
+      "unit": { "kind": "money", "currency": "AED", "minor_units": 2 },
+      "period": { "kind": "day", "time_zone": "Asia/Dubai" } }
+  ],
   "max_window_seconds": 900,                             // SPEC-008 §5.1, its own maximum
   "max_act_bytes":      1048576,
   "consent_suites":     ["Ed25519", "ES256", "WebAuthn-ES256"],
@@ -85,6 +91,7 @@ A **document** is a JSON object served over HTTPS at a well-known path on its ow
 ```
 
 `relying_party_id`, `act_endpoint`, `roots`, `authorities` and `max_window_seconds` are REQUIRED.
+`budgets`, when present, MUST NOT carry a limit or any ledger state (NOMOS-SPEC-016 §12).
 `act_endpoint` MUST be an `https` URL, except on a loopback host during development.
 
 ### 3.2 Issuer — `/.well-known/nomos-issuer`
@@ -207,7 +214,8 @@ Every response body is JSON and carries `decision`. The status follows from the 
 | `INCOMPLETE` | 422 | `open_rules`, `open_facts` |
 | `DENIED` | 403 | `rule`, and `reason_code` when the verifier gives one |
 | `REPLAYED` | 409 | `act_id`, and `receipt`: the receipt stored when that Act was committed |
-| `NOT_ACCEPTED`: an authority or action type this relying party does not take (§3.1) | 400 | `reason_code` `authority_not_accepted` or `action_not_accepted` |
+| `NOT_ACCEPTED`: an authority or action type this relying party does not take (§3.1), or an act a budget cannot count (NOMOS-SPEC-016 §5) | 400 | `reason_code` (`authority_not_accepted`, `action_not_accepted`, or a NOMOS-SPEC-016 `budget_…` code with `budget`) |
+| `BUDGET_EXHAUSTED`: authorized, but a hard budget has no room for it now (NOMOS-SPEC-016 §10) | 409 | `act_id`, `act_digest`, `budget`, `scope`, `period`, `requested`, `available` |
 | Any other SPEC-008 §6 outcome | 400 | Exactly the fields the verifier returned (`reason_code`, `dimension`, `claim`, `role`, `field`, …) |
 
 The normative fields of every body are those the SPEC-008 verifier returns, unchanged. A relying
@@ -219,6 +227,10 @@ verdict, and a carrier MUST NOT branch on either.
 - **The nonce is the idempotency key.** Only a committed Act's nonce is recorded (SPEC-008 §8). A
   relying party MUST store the receipt of every committed Act, and MUST answer a resubmission of
   that Act with 409 and the stored receipt, never with a second commit.
+- **Resubmitting after `BUDGET_EXHAUSTED`.** That Act was not committed, so its nonce is
+  unrecorded. A carrier MAY resubmit the same Act while it is unexpired, once room may have
+  returned (NOMOS-SPEC-016 §10). `409` with decision `REPLAYED` and `409` with decision
+  `BUDGET_EXHAUSTED` mean opposite things; a carrier MUST branch on `decision`.
 - **Resubmitting with consents.** An Act answered with 202 was not committed, so its nonce is
   unrecorded. A carrier MAY resubmit the same Act, with consents added, while it is unexpired. The
   binding digest does not cover consents, so the approvers' signatures bind exactly that Act.
@@ -315,6 +327,12 @@ Act needs. Planning is advisory: only the relying party's verdict commits.
   testimony and consent, and a closure over 20.
 
 ## Changelog
+
+- **0.3.0 (Draft)** — Budgets (NOMOS-SPEC-016). §6.2 gains `BUDGET_EXHAUSTED` (409): authorized
+  by the rules, refused by a hard budget with no room now, nonce unrecorded, the same Act may be
+  resubmitted (§6.3). `NOT_ACCEPTED` also covers an act a budget cannot count. The relying-party
+  document may list the relying party's own budgets, never their limits (§3.1). Relying parties
+  that apply no budgets are unchanged.
 
 - **0.2.0 (Draft)** — Certificate presentation scales with the institution, not the Act. The
   issuer document's `key_certs` is a pool that may exceed 20; witnesses and approvers may return

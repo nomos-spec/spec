@@ -11,13 +11,13 @@ Policy-as-code makes rules executable by whoever runs the engine. Computable Aut
 
 An institution's rules travel as a `.nomos` artifact: a JSON document holding the rules, references to the source text they came from, and a cryptographic seal (Ed25519 by default). The seal is checkable offline with the publisher's public key alone — no server call, no shared secret — and it proves exactly one thing: this artifact, unmodified, from this key. Who that key belongs to is a separate question, answered by a chain of certificates to a root the verifier pins ([SPEC-007](spec/NOMOS-SPEC-007.md)). Whether the institution itself — by its own constitution, not just a keyholder — decided the sealing is a third, answered by an issuance proof ([SPEC-015](spec/NOMOS-SPEC-015.md)). The protocol keeps these apart, because collapsing them is how key custody quietly becomes institutional authority. Any compliant runtime can load a `.nomos` artifact and evaluate decisions against it — deterministically, without calling an AI model at runtime.
 
-Agents increasingly act on behalf of organisations — a bank, a hospital, a ministry, a supplier. A service an agent calls needs more than "this is an agent": it needs to know who the agent acts for, what is allowed, and how to check that without calling anyone. The fifteen specifications cover it in five layers:
+Agents increasingly act on behalf of organisations — a bank, a hospital, a ministry, a supplier. A service an agent calls needs more than "this is an agent": it needs to know who the agent acts for, what is allowed, and how to check that without calling anyone. The sixteen specifications cover it in five layers:
 
 | Layer | Specs | What it answers |
 |-------|-------|-----------------|
 | **Authority** | [001](spec/NOMOS-SPEC-001.md)–[006](spec/NOMOS-SPEC-006.md) | The institution's rules as a sealed artifact: evaluated deterministically, composed, time-bounded, queried publicly, revoked |
 | **Recognition** | [007](spec/NOMOS-SPEC-007.md) | A stranger recognizes the issuer — offline, through key certificates, against a root the verifier pins |
-| **The Act** | [008](spec/NOMOS-SPEC-008.md)–[010](spec/NOMOS-SPEC-010.md) | One exact action bound to sealed rules, signed facts from authorized witnesses and human consents, so the system that would make the change verifies locally and commits exactly that change or nothing; how an agent finds that system and hands it the Act; the signature suites every verifier accepts |
+| **The Act** | [008](spec/NOMOS-SPEC-008.md)–[010](spec/NOMOS-SPEC-010.md), [016](spec/NOMOS-SPEC-016.md) | One exact action bound to sealed rules, signed facts from authorized witnesses and human consents, so the system that would make the change verifies locally and commits exactly that change or nothing; how an agent finds that system and hands it the Act; the signature suites every verifier accepts; budgets — limits across many acts, kept where the acts are committed |
 | **Enforcement** | [011](spec/NOMOS-SPEC-011.md)–[012](spec/NOMOS-SPEC-012.md) | Where Acts aren't verifiable yet: which tool argument is which fact the policy reads, and what a gateway or an agent's pre-tool hook must do, from failing closed to approvals bound to one exact call |
 | **The public square** | [013](spec/NOMOS-SPEC-013.md)–[015](spec/NOMOS-SPEC-015.md) | A registry of authorities that publishes what it offers so nobody has to trust it; resolution — *which* authorities govern this act, completely, from registrar logs the carrier cannot influence; issuance proofs — did the institution *decide* this sealing, not just sign it |
 
@@ -43,13 +43,14 @@ Every specification is in [`spec/`](spec/), whatever its status. Each file state
 | [006](spec/NOMOS-SPEC-006.md) | Artifact Revocation: detached issuer-signed statements, signed revocation list, `max_age` | Active | 1.6.0 | |
 | [007](spec/NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates: recognizing an issuer with no prior relationship and no call home | Draft | 1.7.0 | [`chain-of-trust-vectors/`](chain-of-trust-vectors/) (14 + 41 + 22, 349 mutants) |
 | [008](spec/NOMOS-SPEC-008.md) | Act Binding: one exact action bound to sealed rules, signed testimony and human consents | Draft | 0.7.0 | [`act-vectors/`](act-vectors/) (46, 1,804 mutants) |
-| [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.2.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
+| [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.3.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
 | [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `WebAuthn-ES256`; canonical keys | Draft | 0.2.0 | [`suite-vectors/`](suite-vectors/) (30) |
 | [011](spec/NOMOS-SPEC-011.md) | Tool Bindings: which tool argument is which fact a policy reads | Draft | 0.1.0 | [`binding-vectors/`](binding-vectors/) (31 parse cases, 19 calls) |
 | [012](spec/NOMOS-SPEC-012.md) | Enforcement Points: what a gateway or agent hook must do before a tool call runs | Draft | 0.1.0 | |
 | [013](spec/NOMOS-SPEC-013.md) | Authority Registries: a signed catalogue and a hash-chained public log | Draft | 0.1.0 | |
 | [014](spec/NOMOS-SPEC-014.md) | Resolution: which authorities govern an act, completely, from registrar logs the carrier cannot influence; registrars run by the institutions themselves (the 0.4.0 additions are Draft until independently implemented) | Active | 0.4.0 | [`resolution-vectors/`](resolution-vectors/) (33 resolution vectors; 34 registrar-log cases; 773 derived mutants) |
 | [015](spec/NOMOS-SPEC-015.md) | Issuance Proofs: did the institution, by its own constitution, decide this sealing | Draft | 0.2.0 | [`issuance-vectors/`](issuance-vectors/) |
+| [016](spec/NOMOS-SPEC-016.md) | Budgets: limits across many acts, declared once, kept per scope and calendar period where the acts are committed | Draft | 0.1.0 | [`budget-vectors/`](budget-vectors/) |
 
 Proposed amendments and revisions awaiting promotion are in [`spec/drafts/`](spec/drafts/):
 
@@ -59,6 +60,7 @@ Proposed amendments and revisions awaiting promotion are in [`spec/drafts/`](spe
 | [SPEC-001 amendment 2.3.0](spec/drafts/NOMOS-SPEC-001-amendment-2.3.0.md) | 001 | Equal-priority escalations naming different escalations cannot be sealed |
 | [SPEC-001 amendment 2.4.0](spec/drafts/NOMOS-SPEC-001-amendment-2.4.0.md) | 001 | Comparisons between two fields |
 | [SPEC-001 amendment 2.5.0](spec/drafts/NOMOS-SPEC-001-amendment-2.5.0.md) | 001 | Derived values: a law's classifications decide the rules that read them, by legal relation (overrides, closed definitions); three-valued `not` |
+| [SPEC-001 amendment 2.6.0](spec/drafts/NOMOS-SPEC-001-amendment-2.6.0.md) | 001 | `governance.budgets`: limits across executions are budgets (SPEC-016), enforced where executions are committed; a constraint is a condition over one execution |
 | [SPEC-008 rev. 0.8.0](spec/drafts/NOMOS-SPEC-008-rev-0.8.0.md) | 008 | An Act under several laws: `further_authorities`, per-law evaluation and consents, and what a relying party does under a SPEC-014 resolution |
 | [SPEC-008 rev. 0.9.0](spec/drafts/NOMOS-SPEC-008-rev-0.9.0.md) | 008 | Intake questions in an Act: `data_contract.gates` defined, answered through a declared channel; a "no" settles the facts it covers; `open_gates` names what to answer |
 | [SPEC-007 rev. 1.8.0](spec/drafts/NOMOS-SPEC-007-rev-1.8.0.md) | 007 | Statement keys (witness `claim`, approver `consent` scopes) and target-first chain resolution |
@@ -184,7 +186,7 @@ python3 binding-vectors/check.py binding-vectors/vectors.json         # SPEC-011
 
 | Path | What it holds |
 |------|---------------|
-| [`spec/`](spec/) | The thirteen specifications; [`spec/drafts/`](spec/drafts/) holds proposed amendments and revisions |
+| [`spec/`](spec/) | The sixteen specifications; [`spec/drafts/`](spec/drafts/) holds proposed amendments and revisions |
 | [`schema/`](schema/) | JSON Schemas: the artifact and its rules, execution and public-query requests and responses, revocation statements and lists, key certificates and chain verification, SPEC-009 discovery documents, freshness staples |
 | `*-vectors/` | Test vectors, each folder with its generator, its checker and a README saying what to compute: [`act-vectors/`](act-vectors/), [`binding-vectors/`](binding-vectors/), [`chain-of-trust-vectors/`](chain-of-trust-vectors/), [`query-statement-vectors/`](query-statement-vectors/), [`submission-vectors/`](submission-vectors/), [`suite-vectors/`](suite-vectors/) |
 | [`conformance/`](conformance/) | SPEC-001 §9 runtime and producer requirements as runnable checks |

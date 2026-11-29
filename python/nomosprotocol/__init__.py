@@ -15,7 +15,8 @@ checked with, so there is no second implementation to drift from the reference.
 
 Modules: jcs (RFC 8785), suites (NOMOS-SPEC-010), chain (NOMOS-SPEC-007), act (NOMOS-SPEC-008),
 statements, accept, carrier, witness, issuer, bindings (NOMOS-SPEC-011 tool bindings: parse, apply, digest),
-registrar (NOMOS-SPEC-014 0.4.0 registrar logs: verify, fold, DNS discovery, world assembly).
+registrar (NOMOS-SPEC-014 0.4.0 registrar logs: verify, fold, DNS discovery, world assembly),
+budgets (NOMOS-SPEC-016: declarations, periods, derivation, facts, ledgers).
 """
 from .act import verify_act, evaluate, binding_digest
 from .chain import resolve, verify_revocation_list, fingerprint
@@ -28,6 +29,7 @@ from .statements import (
 from .accept import accept, RelyingParty, MemoryStore, postgres_store, RevocationUnavailable, status_for, ACT_MEDIA_TYPE
 from .carrier import act, NomosActError, fetch_document
 from .witness import witness, Witness
+from . import budgets
 from .issuer import issuer, Issuer
 from . import registrar
 from .registrar import verify_registrar_log, fold_registrar_log, load_registrar_world, discover as discover_registrar_log
