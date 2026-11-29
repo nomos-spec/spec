@@ -1,0 +1,6405 @@
+{
+  "_readme": "NOMOS-SPEC-016 budget vectors. Each group names the section it tests. Instants are RFC 3339 UTC. In sequences, steps run in order against one relying party; entries are numbered e1, e2, ... in the order they are made (hold, consume, settle, release, expire and reverse alike), and every expected answer, including the refusals, must be reproduced exactly, as must the final ledgers. In validity, only `valid` is normative; `reason` names the first problem the reference found. Rule evaluation is not part of these vectors: every act in a sequence is taken as AUTHORIZED.",
+  "spec": "NOMOS-SPEC-016 0.1.0",
+  "periods": [
+    {
+      "name": "utc_year",
+      "at": "2026-06-01T12:00:00.000Z",
+      "period": {
+        "kind": "year",
+        "time_zone": "UTC"
+      },
+      "expected": {
+        "key": "2026",
+        "starts_at": "2026-01-01T00:00:00.000Z",
+        "ends_at": "2027-01-01T00:00:00.000Z"
+      },
+      "why": "a fixed zone"
+    },
+    {
+      "name": "dubai_year_mid",
+      "at": "2026-11-29T10:00:00.000Z",
+      "period": {
+        "kind": "year",
+        "time_zone": "Asia/Dubai"
+      },
+      "expected": {
+        "key": "2026",
+        "starts_at": "2025-12-31T20:00:00.000Z",
+        "ends_at": "2026-12-31T20:00:00.000Z"
+      },
+      "why": "UTC+4, no daylight saving"
+    },
+    {
+      "name": "dubai_year_last_ms",
+      "at": "2026-12-31T19:59:59.999Z",
+      "period": {
+        "kind": "year",
+        "time_zone": "Asia/Dubai"
+      },
+      "expected": {
+        "key": "2026",
+        "starts_at": "2025-12-31T20:00:00.000Z",
+        "ends_at": "2026-12-31T20:00:00.000Z"
+      },
+      "why": "the last millisecond of 2026 in Dubai"
+    },
+    {
+      "name": "dubai_year_first_ms",
+      "at": "2026-12-31T20:00:00.000Z",
+      "period": {
+        "kind": "year",
+        "time_zone": "Asia/Dubai"
+      },
+      "expected": {
+        "key": "2027",
+        "starts_at": "2026-12-31T20:00:00.000Z",
+        "ends_at": "2027-12-31T20:00:00.000Z"
+      },
+      "why": "the first millisecond of 2027 in Dubai, still 2026 in UTC"
+    },
+    {
+      "name": "doha_month",
+      "at": "2026-02-28T21:00:00.000Z",
+      "period": {
+        "kind": "month",
+        "time_zone": "Asia/Qatar"
+      },
+      "expected": {
+        "key": "2026-03",
+        "starts_at": "2026-02-28T21:00:00.000Z",
+        "ends_at": "2026-03-31T21:00:00.000Z"
+      },
+      "why": "midnight 1 March in Doha"
+    },
+    {
+      "name": "doha_day",
+      "at": "2026-11-29T20:59:59.999Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "Asia/Qatar"
+      },
+      "expected": {
+        "key": "2026-11-29",
+        "starts_at": "2026-11-28T21:00:00.000Z",
+        "ends_at": "2026-11-29T21:00:00.000Z"
+      },
+      "why": "one millisecond before midnight in Doha"
+    },
+    {
+      "name": "kathmandu_quarter",
+      "at": "2026-05-15T00:00:00.000Z",
+      "period": {
+        "kind": "quarter",
+        "time_zone": "Asia/Kathmandu"
+      },
+      "expected": {
+        "key": "2026-Q2",
+        "starts_at": "2026-03-31T18:15:00.000Z",
+        "ends_at": "2026-06-30T18:15:00.000Z"
+      },
+      "why": "a quarter-hour offset (+05:45)"
+    },
+    {
+      "name": "kathmandu_quarter_boundary",
+      "at": "2026-06-30T18:15:00.000Z",
+      "period": {
+        "kind": "quarter",
+        "time_zone": "Asia/Kathmandu"
+      },
+      "expected": {
+        "key": "2026-Q3",
+        "starts_at": "2026-06-30T18:15:00.000Z",
+        "ends_at": "2026-09-30T18:15:00.000Z"
+      },
+      "why": "the first instant of Q3 in Kathmandu"
+    },
+    {
+      "name": "leap_day",
+      "at": "2028-02-29T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "UTC"
+      },
+      "expected": {
+        "key": "2028-02-29",
+        "starts_at": "2028-02-29T00:00:00.000Z",
+        "ends_at": "2028-03-01T00:00:00.000Z"
+      },
+      "why": "29 February"
+    },
+    {
+      "name": "leap_quarter",
+      "at": "2028-01-15T00:00:00.000Z",
+      "period": {
+        "kind": "quarter",
+        "time_zone": "UTC"
+      },
+      "expected": {
+        "key": "2028-Q1",
+        "starts_at": "2028-01-01T00:00:00.000Z",
+        "ends_at": "2028-04-01T00:00:00.000Z"
+      },
+      "why": "Q1 of a leap year"
+    },
+    {
+      "name": "new_york_spring_day",
+      "at": "2026-03-08T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/New_York"
+      },
+      "expected": {
+        "key": "2026-03-08",
+        "starts_at": "2026-03-08T05:00:00.000Z",
+        "ends_at": "2026-03-09T04:00:00.000Z"
+      },
+      "why": "a 23-hour day: the clocks move at 02:00"
+    },
+    {
+      "name": "new_york_fall_day",
+      "at": "2026-11-01T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/New_York"
+      },
+      "expected": {
+        "key": "2026-11-01",
+        "starts_at": "2026-11-01T04:00:00.000Z",
+        "ends_at": "2026-11-02T05:00:00.000Z"
+      },
+      "why": "a 25-hour day"
+    },
+    {
+      "name": "london_month_dst",
+      "at": "2026-03-31T23:30:00.000Z",
+      "period": {
+        "kind": "month",
+        "time_zone": "Europe/London"
+      },
+      "expected": {
+        "key": "2026-04",
+        "starts_at": "2026-03-31T23:00:00.000Z",
+        "ends_at": "2026-04-30T23:00:00.000Z"
+      },
+      "why": "already April in London (BST)"
+    },
+    {
+      "name": "lord_howe_day",
+      "at": "2026-10-04T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "Australia/Lord_Howe"
+      },
+      "expected": {
+        "key": "2026-10-04",
+        "starts_at": "2026-10-03T13:30:00.000Z",
+        "ends_at": "2026-10-04T13:00:00.000Z"
+      },
+      "why": "a 23½-hour day: daylight saving moves the clocks 30 minutes"
+    },
+    {
+      "name": "santiago_midnight_gap",
+      "at": "2023-09-03T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/Santiago"
+      },
+      "expected": {
+        "key": "2023-09-03",
+        "starts_at": "2023-09-03T04:00:00.000Z",
+        "ends_at": "2023-09-04T03:00:00.000Z"
+      },
+      "why": "local 00:00 never occurs: the day starts at the transition"
+    },
+    {
+      "name": "santiago_before_gap",
+      "at": "2023-09-03T03:59:59.999Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/Santiago"
+      },
+      "expected": {
+        "key": "2023-09-02",
+        "starts_at": "2023-09-02T04:00:00.000Z",
+        "ends_at": "2023-09-03T04:00:00.000Z"
+      },
+      "why": "the last instant of 2 September"
+    },
+    {
+      "name": "havana_midnight_twice",
+      "at": "2023-11-05T12:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/Havana"
+      },
+      "expected": {
+        "key": "2023-11-05",
+        "starts_at": "2023-11-05T04:00:00.000Z",
+        "ends_at": "2023-11-06T05:00:00.000Z"
+      },
+      "why": "local 00:00 occurs twice: the day starts at the earlier"
+    },
+    {
+      "name": "sao_paulo_key_decides",
+      "at": "2018-02-18T02:30:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "America/Sao_Paulo"
+      },
+      "expected": {
+        "key": "2018-02-17",
+        "starts_at": "2018-02-17T02:00:00.000Z",
+        "ends_at": "2018-02-18T03:00:00.000Z"
+      },
+      "why": "the clocks went back across midnight: the instant is after 18 February began, yet its local date is 17 February, and the key decides"
+    },
+    {
+      "name": "apia_skipped_day",
+      "at": "2011-12-30T10:00:00.000Z",
+      "period": {
+        "kind": "day",
+        "time_zone": "Pacific/Apia"
+      },
+      "expected": {
+        "key": "2011-12-31",
+        "starts_at": "2011-12-30T10:00:00.000Z",
+        "ends_at": "2011-12-31T10:00:00.000Z"
+      },
+      "why": "30 December 2011 never happened in Samoa"
+    },
+    {
+      "name": "apia_short_month",
+      "at": "2011-12-29T10:00:00.000Z",
+      "period": {
+        "kind": "month",
+        "time_zone": "Pacific/Apia"
+      },
+      "expected": {
+        "key": "2011-12",
+        "starts_at": "2011-12-01T10:00:00.000Z",
+        "ends_at": "2011-12-31T10:00:00.000Z"
+      },
+      "why": "a month that lost a day"
+    },
+    {
+      "name": "none",
+      "at": "2026-11-29T10:00:00.000Z",
+      "period": {
+        "kind": "none"
+      },
+      "expected": {
+        "key": "all"
+      },
+      "why": "a budget that never starts again"
+    }
+  ],
+  "validity": [
+    {
+      "name": "money_minimal",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "the money declaration of §3.1"
+    },
+    {
+      "name": "count_minimal",
+      "declaration": {
+        "id": "approvals_monthly",
+        "applies_to": [
+          "loan.approve"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 100,
+        "period": {
+          "kind": "month",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "fixed": "all"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "a count budget: each act counts 1"
+    },
+    {
+      "name": "count_each",
+      "declaration": {
+        "id": "approvals_monthly",
+        "applies_to": [
+          "loan.approve"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 100,
+        "period": {
+          "kind": "month",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "fixed": "all"
+        },
+        "amount": {
+          "each": 3
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "each act counts 3"
+    },
+    {
+      "name": "count_from_path",
+      "declaration": {
+        "id": "approvals_monthly",
+        "applies_to": [
+          "loan.approve"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 100,
+        "period": {
+          "kind": "month",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "fixed": "all"
+        },
+        "amount": {
+          "from": "action.params.units"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "each act counts what it says"
+    },
+    {
+      "name": "advisory_with_facts",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "enforcement": "advisory",
+        "facts": {
+          "remaining": "budget_remaining"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "an advisory budget that informs a rule"
+    },
+    {
+      "name": "with_source",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "source": {
+          "document": "Procurement Policy 2026",
+          "section": "4.2",
+          "text": "Payments to a single supplier shall not exceed AED 20,000 in a calendar year."
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "where the limit is written"
+    },
+    {
+      "name": "none_period",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "none"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "a budget that never starts again"
+    },
+    {
+      "name": "bad_id",
+      "declaration": {
+        "id": "Supplier Annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_id"
+      },
+      "why": "ids are lower case without spaces"
+    },
+    {
+      "name": "empty_applies_to",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_applies_to"
+      },
+      "why": "it must count something"
+    },
+    {
+      "name": "duplicate_applies_to",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create",
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_applies_to"
+      },
+      "why": "distinct action types"
+    },
+    {
+      "name": "lowercase_currency",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "aed",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_unit"
+      },
+      "why": "ISO 4217 codes are upper case"
+    },
+    {
+      "name": "minor_units_too_many",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 5
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_unit"
+      },
+      "why": "at most 4 minor units"
+    },
+    {
+      "name": "fractional_limit",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 20000.5,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_limit"
+      },
+      "why": "limits are whole minor units"
+    },
+    {
+      "name": "negative_limit",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": -1,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_limit"
+      },
+      "why": "limits are not negative"
+    },
+    {
+      "name": "limit_above_safe",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 9007199254740992,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_limit"
+      },
+      "why": "limits are safe integers"
+    },
+    {
+      "name": "unknown_period",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "week",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_period"
+      },
+      "why": "weeks are not a period of this version"
+    },
+    {
+      "name": "missing_time_zone",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_period"
+      },
+      "why": "a calendar period needs its time zone"
+    },
+    {
+      "name": "none_with_time_zone",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "none",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_period"
+      },
+      "why": "none has no time zone"
+    },
+    {
+      "name": "unknown_time_zone",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Atlantis"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_time_zone"
+      },
+      "why": "not in the tz database"
+    },
+    {
+      "name": "scope_bad_path",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_scope"
+      },
+      "why": "paths start at action"
+    },
+    {
+      "name": "scope_outside_action",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "act.relying_party"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_scope"
+      },
+      "why": "nothing outside the action selects a scope"
+    },
+    {
+      "name": "scope_empty_fixed",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "fixed": ""
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_scope"
+      },
+      "why": "a fixed scope is non-empty"
+    },
+    {
+      "name": "scope_both",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject",
+          "fixed": "all"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_scope"
+      },
+      "why": "from or fixed, not both"
+    },
+    {
+      "name": "money_each",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "each": 1
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_amount"
+      },
+      "why": "a money budget reads its amount from the action"
+    },
+    {
+      "name": "money_bad_currency_path",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_amount"
+      },
+      "why": "currency_from is a path"
+    },
+    {
+      "name": "bad_enforcement",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "enforcement": "soft"
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_enforcement"
+      },
+      "why": "hard or advisory"
+    },
+    {
+      "name": "facts_unknown_key",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "facts": {
+          "spent": "x"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_facts"
+      },
+      "why": "only consumed_before, remaining and limit"
+    },
+    {
+      "name": "facts_same_name_twice",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "facts": {
+          "remaining": "x",
+          "limit": "x"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_facts"
+      },
+      "why": "one name per fact"
+    },
+    {
+      "name": "unknown_member",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "rolling": true
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "unknown_member"
+      },
+      "why": "a member this version does not know is refused, never ignored"
+    },
+    {
+      "name": "unknown_member_nested",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2,
+          "rate": 1
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_unit"
+      },
+      "why": "at any level"
+    },
+    {
+      "name": "authorities_not_allowed_for_authority",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "authorities": [
+          "pub_x"
+        ]
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "unknown_member"
+      },
+      "why": "only a relying party's budget names authorities"
+    },
+    {
+      "name": "authorities_for_relying_party",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "authorities": [
+          "pub_procurement_v3"
+        ]
+      },
+      "relying_party": true,
+      "expected": {
+        "valid": true
+      },
+      "why": "a relying party's budget may"
+    },
+    {
+      "name": "set_valid",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        }
+      ],
+      "inputs": {
+        "amount": {
+          "source": "action",
+          "type": "number"
+        },
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "a fact the artifact declares from relying_party"
+    },
+    {
+      "name": "set_duplicate_id",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          }
+        },
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 10,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          }
+        }
+      ],
+      "inputs": null,
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "duplicate_id"
+      },
+      "why": "ids are unique per declarer"
+    },
+    {
+      "name": "set_fact_collision",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        },
+        {
+          "id": "org_monthly",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "fixed": "all"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        }
+      ],
+      "inputs": null,
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "fact_name_collision"
+      },
+      "why": "two budgets over the same acts cannot supply one fact"
+    },
+    {
+      "name": "set_no_collision_disjoint",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        },
+        {
+          "id": "refund_annual",
+          "applies_to": [
+            "refund.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        }
+      ],
+      "inputs": null,
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": true
+      },
+      "why": "budgets over different action types may reuse a name"
+    },
+    {
+      "name": "set_fact_not_declared",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "supplier_remaining"
+          }
+        }
+      ],
+      "inputs": {
+        "amount": {
+          "source": "action",
+          "type": "number"
+        },
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "fact_not_declared"
+      },
+      "why": "the artifact must declare the fact"
+    },
+    {
+      "name": "set_fact_wrong_source",
+      "budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "consumed_before": "spend_ytd"
+          }
+        }
+      ],
+      "inputs": {
+        "amount": {
+          "source": "action",
+          "type": "number"
+        },
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "authority_budgets": null,
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "fact_not_declared"
+      },
+      "why": "a running total the presenter states is not the ledger's"
+    },
+    {
+      "name": "rp_set_takes_authority_name",
+      "budgets": [
+        {
+          "id": "daily",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        }
+      ],
+      "inputs": null,
+      "authority_budgets": [
+        {
+          "id": "supplier_annual",
+          "applies_to": [
+            "payment.create"
+          ],
+          "unit": {
+            "kind": "money",
+            "currency": "AED",
+            "minor_units": 2
+          },
+          "limit": 2000000,
+          "period": {
+            "kind": "year",
+            "time_zone": "Asia/Dubai"
+          },
+          "scope": {
+            "from": "action.subject"
+          },
+          "amount": {
+            "from": "action.params.amount",
+            "currency_from": "action.params.currency"
+          },
+          "facts": {
+            "remaining": "budget_remaining"
+          }
+        }
+      ],
+      "relying_party": true,
+      "expected": {
+        "valid": false,
+        "reason": "fact_name_collision"
+      },
+      "why": "a relying party cannot supply a fact an authority budget supplies"
+    }
+  ],
+  "identity": [
+    {
+      "name": "money",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "expected": "sha256:7b5b8415fb9ae0dbe2c0174dee100339f2f7178ef5b95bfc0f813e8a98d8b54e",
+      "why": "unit, period, scope and amount, defaults applied"
+    },
+    {
+      "name": "money_currency_from_default",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount"
+        }
+      },
+      "expected": "sha256:7b5b8415fb9ae0dbe2c0174dee100339f2f7178ef5b95bfc0f813e8a98d8b54e",
+      "why": "the same identity as stating the default"
+    },
+    {
+      "name": "limit_change_same_identity",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 3000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        },
+        "enforcement": "advisory",
+        "facts": {
+          "remaining": "r"
+        }
+      },
+      "expected": "sha256:7b5b8415fb9ae0dbe2c0174dee100339f2f7178ef5b95bfc0f813e8a98d8b54e",
+      "why": "limit, enforcement and facts do not change identity"
+    },
+    {
+      "name": "period_change",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "month",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "expected": "sha256:cf5d13385641aa23e4a52801ad55a3cc282c96e4d6222c8d1df392fbc89df900",
+      "why": "a different period is a different budget"
+    },
+    {
+      "name": "count_default_each",
+      "declaration": {
+        "id": "c",
+        "applies_to": [
+          "a"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 5,
+        "period": {
+          "kind": "none"
+        },
+        "scope": {
+          "fixed": "all"
+        }
+      },
+      "expected": "sha256:76450bf5a88b9acb32aec45497ccdbc02055d854dddfb4eaab6c27b16fc68b9a",
+      "why": "a count budget counts 1 each by default"
+    },
+    {
+      "name": "count_each_1",
+      "declaration": {
+        "id": "c",
+        "applies_to": [
+          "a"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 5,
+        "period": {
+          "kind": "none"
+        },
+        "scope": {
+          "fixed": "all"
+        },
+        "amount": {
+          "each": 1
+        }
+      },
+      "expected": "sha256:76450bf5a88b9acb32aec45497ccdbc02055d854dddfb4eaab6c27b16fc68b9a",
+      "why": "the same identity as stating it"
+    }
+  ],
+  "derive": [
+    {
+      "name": "subject_and_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "scope": "SUP-1182",
+        "amount": 450000
+      },
+      "why": "scope from the subject, amount in fils"
+    },
+    {
+      "name": "integer_scope",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.supplier_id"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "supplier_id": 1182
+        }
+      },
+      "expected": {
+        "scope": "1182",
+        "amount": 450000
+      },
+      "why": "an integer scope is written in decimal"
+    },
+    {
+      "name": "zero_scope",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.supplier_id"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "supplier_id": 0
+        }
+      },
+      "expected": {
+        "scope": "0",
+        "amount": 450000
+      },
+      "why": "zero is 0"
+    },
+    {
+      "name": "nested_path",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.payee.id"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "payee": {
+            "id": "SUP-9"
+          }
+        }
+      },
+      "expected": {
+        "scope": "SUP-9",
+        "amount": 450000
+      },
+      "why": "one object level per segment"
+    },
+    {
+      "name": "fixed_scope",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "fixed": "all"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "scope": "all",
+        "amount": 450000
+      },
+      "why": "a fixed scope ignores the action"
+    },
+    {
+      "name": "zero_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 0,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "scope": "SUP-1182",
+        "amount": 0
+      },
+      "why": "zero counts nothing, and is allowed"
+    },
+    {
+      "name": "count_each_default",
+      "declaration": {
+        "id": "c",
+        "applies_to": [
+          "loan.approve"
+        ],
+        "unit": {
+          "kind": "count"
+        },
+        "limit": 100,
+        "period": {
+          "kind": "none"
+        },
+        "scope": {
+          "from": "action.params.branch"
+        }
+      },
+      "action": {
+        "type": "loan.approve",
+        "params": {
+          "branch": "DXB-01"
+        }
+      },
+      "expected": {
+        "scope": "DXB-01",
+        "amount": 1
+      },
+      "why": "each approval counts 1"
+    },
+    {
+      "name": "missing_subject",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "params": {
+          "amount": 1,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "no subject, no scope"
+    },
+    {
+      "name": "empty_subject",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "",
+        "params": {
+          "amount": 450000,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "an empty scope cannot be counted"
+    },
+    {
+      "name": "float_scope",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.supplier_id"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "supplier_id": 11.5
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "a fractional scope is not a scope"
+    },
+    {
+      "name": "bool_scope",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.flag"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "flag": true
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "true is not a scope"
+    },
+    {
+      "name": "array_path_not_traversed",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.payees.0"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED",
+          "payees": [
+            "SUP-1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "arrays are not traversed"
+    },
+    {
+      "name": "missing_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "an act with no amount cannot be counted"
+    },
+    {
+      "name": "fractional_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 4500.5,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "amounts are whole minor units"
+    },
+    {
+      "name": "negative_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": -1,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "an act cannot add room"
+    },
+    {
+      "name": "string_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": "450000",
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "a string is not an amount"
+    },
+    {
+      "name": "amount_above_safe",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 9007199254740992,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "amounts are safe integers"
+    },
+    {
+      "name": "currency_mismatch",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_currency_mismatch"
+      },
+      "why": "never counted in another currency"
+    },
+    {
+      "name": "currency_missing",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 1
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_currency_mismatch"
+      },
+      "why": "a money act must say its currency"
+    },
+    {
+      "name": "currency_lowercase",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "aed"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_currency_mismatch"
+      },
+      "why": "currency codes compare exactly"
+    },
+    {
+      "name": "scope_before_amount",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "params": {
+          "amount": -5,
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "scope is checked first"
+    },
+    {
+      "name": "amount_before_currency",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": -5,
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_amount_invalid"
+      },
+      "why": "then amount, then currency"
+    }
+  ],
+  "digests": [
+    {
+      "name": "fresh",
+      "state": {
+        "budget": "pub_procurement_v3#supplier_annual",
+        "scope": "SUP-1182",
+        "period": "2026",
+        "limit": 2000000,
+        "consumed": 0,
+        "held": 0,
+        "version": 0
+      },
+      "expected": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+    },
+    {
+      "name": "in_use",
+      "state": {
+        "budget": "pub_procurement_v3#supplier_annual",
+        "scope": "SUP-1182",
+        "period": "2026",
+        "limit": 2000000,
+        "consumed": 1430000,
+        "held": 450000,
+        "version": 7
+      },
+      "expected": "sha256:cb430b48a9d52c2bf365416b068c5d388f99028f299945f99dc60e96e73e737d"
+    },
+    {
+      "name": "rp_none",
+      "state": {
+        "budget": "rp:approvals",
+        "scope": "all",
+        "period": "all",
+        "limit": 100,
+        "consumed": 99,
+        "held": 0,
+        "version": 99
+      },
+      "expected": "sha256:778728776ca545d8305407359b7d27922c85947eaa2fc879e40b29d64e09e024"
+    }
+  ],
+  "facts": [
+    {
+      "name": "all_three",
+      "facts": {
+        "remaining": "budget_remaining",
+        "consumed_before": "spend_ytd",
+        "limit": "budget_cap"
+      },
+      "ledger": {
+        "limit": 2000000,
+        "consumed": 1430000,
+        "held": 450000
+      },
+      "inputs": {
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "budget_cap": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "claimed_total": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "expected": {
+        "budget_remaining": 120000,
+        "spend_ytd": 1880000,
+        "budget_cap": 2000000
+      },
+      "why": "remaining counts holds"
+    },
+    {
+      "name": "over_limit_advisory",
+      "facts": {
+        "remaining": "budget_remaining",
+        "consumed_before": "spend_ytd",
+        "limit": "budget_cap"
+      },
+      "ledger": {
+        "limit": 100,
+        "consumed": 150,
+        "held": 0
+      },
+      "inputs": {
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "budget_cap": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "claimed_total": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "expected": {
+        "budget_remaining": 0,
+        "spend_ytd": 150,
+        "budget_cap": 100
+      },
+      "why": "remaining never goes below zero"
+    },
+    {
+      "name": "only_declared_names",
+      "facts": {
+        "remaining": "budget_remaining",
+        "consumed_before": "claimed_total"
+      },
+      "ledger": {
+        "limit": 2000000,
+        "consumed": 10,
+        "held": 0
+      },
+      "inputs": {
+        "budget_remaining": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "spend_ytd": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "budget_cap": {
+          "source": "relying_party",
+          "type": "number"
+        },
+        "claimed_total": {
+          "source": "presenter",
+          "type": "number"
+        }
+      },
+      "expected": {
+        "budget_remaining": 1999990
+      },
+      "why": "a name the artifact expects from someone else is not supplied"
+    },
+    {
+      "name": "none_declared",
+      "facts": {
+        "remaining": "budget_remaining"
+      },
+      "ledger": {
+        "limit": 2000000,
+        "consumed": 10,
+        "held": 0
+      },
+      "inputs": {},
+      "expected": {},
+      "why": "nothing supplied unless declared"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "fits_then_exhausted",
+      "why": "two acts fit; the third does not, and changes nothing",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1200000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 1200000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 700000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 700000,
+                "limit": 2000000,
+                "consumed_before": 1200000,
+                "state_digest_before": "sha256:ab7f06bc031954a5ac725ca23a658ca3da9b37d4cf7dc1a1d59f00207dae4ee8",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 100001,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 100001,
+            "available": 100000
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-4",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000004",
+            "nonce": "nonce-4",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 100000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 100000,
+                "limit": 2000000,
+                "consumed_before": 1900000,
+                "state_digest_before": "sha256:69879409117eb34c1d4268aa38331e2d0b4cb0352256f5e80c641b304f121328",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 3,
+          "state_digest": "sha256:19f67d898cbe2a326c50af6428b5102d555b29df5c6cd08e523bdb7da3172ea0"
+        }
+      ]
+    },
+    {
+      "name": "scopes_are_separate",
+      "why": "another supplier has its own room",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-2",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-2",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:1aa8cf9f53d1569498703f66e49e5b9fb3ca6f0ccf74f93f077c5e97a6a57288",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:4f02d20718e717206d48d67f86ecc1ebd67166a55312afb80db0414a7ef9a278"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-2",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:6bd45c06934ed294a76e5e930a7b4834169124ded778630991a972680914273a"
+        }
+      ]
+    },
+    {
+      "name": "period_by_relying_party_clock",
+      "why": "the commit time chooses the period: 2026 is full, 2027 in Dubai begins at 20:00 UTC on 31 December",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-06-01T08:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-12-31T19:59:59.999Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-12-31T20:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2027",
+                "enforcement": "hard",
+                "amount": 1,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:0ee709cfa7dc7dcfe4fecd206c6863e3666c432c6bed0769fd334d6b7af3fb4d",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:4f02d20718e717206d48d67f86ecc1ebd67166a55312afb80db0414a7ef9a278"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2027",
+          "limit": 2000000,
+          "consumed": 1,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:02d0c28579289627f5ee0e68e04ff36cdcbb70b20b11f019283e2d4d1b1f356c"
+        }
+      ]
+    },
+    {
+      "name": "several_budgets_all_or_nothing",
+      "why": "the act fits the supplier budget but not the monthly one: neither is charged",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        },
+        {
+          "budget": "pub_procurement_v3#org_monthly",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "org_monthly",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 1000000,
+            "period": {
+              "kind": "month",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "fixed": "all"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1",
+              "params": {
+                "amount": 900000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#org_monthly",
+                "scope": "all",
+                "period": "2026-11",
+                "enforcement": "hard",
+                "amount": 900000,
+                "limit": 1000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:27080b5eb1fd80cbbfcf51b15c2994a6ebcc24f8992d88c4825fe789ccee8887",
+                "entry_id": "e1"
+              },
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 900000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:50d0b097047901c392d46ef4fd33610aa1356c810d595678ca02d9e7c230f0f8",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-2",
+              "params": {
+                "amount": 200000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "pub_procurement_v3#org_monthly",
+            "scope": "all",
+            "period": {
+              "key": "2026-11",
+              "starts_at": "2026-10-31T20:00:00.000Z",
+              "ends_at": "2026-11-30T20:00:00.000Z"
+            },
+            "requested": 200000,
+            "available": 100000
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-3",
+              "params": {
+                "amount": 100000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#org_monthly",
+                "scope": "all",
+                "period": "2026-11",
+                "enforcement": "hard",
+                "amount": 100000,
+                "limit": 1000000,
+                "consumed_before": 900000,
+                "state_digest_before": "sha256:ffc47b0f2b0936204f36a407a867f675d558efe168eae81d8c7e3785527dba39",
+                "entry_id": "e3"
+              },
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-3",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 100000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:f0ab2e6ebbdf44fd17d223a8f7a350013de4e06368f8b83d8337b333eb32b734",
+                "entry_id": "e4"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#org_monthly",
+          "scope": "all",
+          "period": "2026-11",
+          "limit": 1000000,
+          "consumed": 1000000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:9c0a4ce67e9fd28c253d1024fdf78d6114ba301775eec0f47b22f9c61250c399"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 900000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:1b21e9bfa85dbce65acecc0ba7bae32f7bb4f21197378357fee99e8b337784a6"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-3",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 100000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:a40bbf4e54f1150083c4263808713ca18241f1adf3c413aa5c3b07eb44b10f44"
+        }
+      ]
+    },
+    {
+      "name": "authority_and_relying_party",
+      "why": "an authority budget and a relying party's stricter daily one",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        },
+        {
+          "budget": "rp:payments_daily",
+          "authority": null,
+          "declaration": {
+            "id": "payments_daily",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 500000,
+            "period": {
+              "kind": "day",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "fixed": "all"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 500000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 500000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              },
+              {
+                "budget": "rp:payments_daily",
+                "scope": "all",
+                "period": "2026-11-29",
+                "enforcement": "hard",
+                "amount": 500000,
+                "limit": 500000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:9f58f105ddda37d207d68d6095842f80a07f9dd42e7b45fa40ab95dd44b2973b",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "rp:payments_daily",
+            "scope": "all",
+            "period": {
+              "key": "2026-11-29",
+              "starts_at": "2026-11-28T20:00:00.000Z",
+              "ends_at": "2026-11-29T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T20:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 400000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 400000,
+                "limit": 2000000,
+                "consumed_before": 500000,
+                "state_digest_before": "sha256:294f5223937792401594c55ec045860948b32f90c76d8e1b5db849130947a58d",
+                "entry_id": "e3"
+              },
+              {
+                "budget": "rp:payments_daily",
+                "scope": "all",
+                "period": "2026-11-30",
+                "enforcement": "hard",
+                "amount": 400000,
+                "limit": 500000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:da0b027084869f85ce61406c8b1c692d37823b402381758eef22a440dd278576",
+                "entry_id": "e4"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 900000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:3d0f2284792e8ff03a817a746c3d30e0ad6a9eb293ffbdf999b29bea2302717b"
+        },
+        {
+          "budget": "rp:payments_daily",
+          "scope": "all",
+          "period": "2026-11-29",
+          "limit": 500000,
+          "consumed": 500000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:7f22c669c5c66d3e17f24a9c0fc8c7fa52101c9756c53e4691264b3c617570b0"
+        },
+        {
+          "budget": "rp:payments_daily",
+          "scope": "all",
+          "period": "2026-11-30",
+          "limit": 500000,
+          "consumed": 400000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:9fc47e13d55f197e06acc7c36646122f18b196a2c46b1d634537efde2bdbdced"
+        }
+      ]
+    },
+    {
+      "name": "advisory_never_refuses",
+      "why": "an advisory budget counts past its limit; the hard one still binds",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_soft",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_soft",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 1000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "enforcement": "advisory",
+            "facts": {
+              "remaining": "soft_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 900000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 900000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              },
+              {
+                "budget": "pub_procurement_v3#supplier_soft",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "advisory",
+                "amount": 900000,
+                "limit": 1000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:80303aabde0c17a0291b93012477f5ce3fd8bf850b17dc938b8a5edaed43e2c7",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "facts",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 300000,
+                "currency": "AED"
+              }
+            }
+          },
+          "inputs": {
+            "budget_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            },
+            "soft_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            }
+          },
+          "expected": {
+            "outcome": "facts",
+            "facts": {
+              "budget_remaining": 1100000,
+              "soft_remaining": 100000
+            }
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 300000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 300000,
+                "limit": 2000000,
+                "consumed_before": 900000,
+                "state_digest_before": "sha256:c4b2e7ddd8ff994292581f24d03af5b1ed7faf21694f443d862cc5e464422046",
+                "entry_id": "e3"
+              },
+              {
+                "budget": "pub_procurement_v3#supplier_soft",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "advisory",
+                "amount": 300000,
+                "limit": 1000000,
+                "consumed_before": 900000,
+                "state_digest_before": "sha256:0f51c38f1c7cc0b9b8b824455fa48c3bc9d13756d9974531ce950db80c2754fd",
+                "entry_id": "e4"
+              }
+            ]
+          }
+        },
+        {
+          "op": "facts",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "inputs": {
+            "budget_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            },
+            "soft_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            }
+          },
+          "expected": {
+            "outcome": "facts",
+            "facts": {
+              "budget_remaining": 800000,
+              "soft_remaining": 0
+            }
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 900000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 900000,
+            "available": 800000
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 1200000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:6837a1a069cd8e3cf934441afceca154781b74d6e73edb5872ec32131778492c"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_soft",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 1000000,
+          "consumed": 1200000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:e9de8cdcc321127dc9fdaffd18c0405081af9d2ec328206d54c269360941d75d"
+        }
+      ]
+    },
+    {
+      "name": "not_applicable",
+      "why": "other action types and other authorities are not counted",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "refund.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": []
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_other"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": []
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:4f02d20718e717206d48d67f86ecc1ebd67166a55312afb80db0414a7ef9a278"
+        }
+      ]
+    },
+    {
+      "name": "refusals_change_nothing",
+      "why": "derivation refusals, in order, and a replay",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        },
+        {
+          "budget": "pub_procurement_v3#org_monthly",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "org_monthly",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 1000000,
+            "period": {
+              "kind": "month",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "fixed": "all"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 10,
+                "currency": "USD"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "NOT_ACCEPTED",
+            "reason_code": "budget_currency_mismatch",
+            "budget": "pub_procurement_v3#org_monthly"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "NOT_ACCEPTED",
+            "reason_code": "budget_scope_invalid",
+            "budget": "pub_procurement_v3#supplier_annual"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 10,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#org_monthly",
+                "scope": "all",
+                "period": "2026-11",
+                "enforcement": "hard",
+                "amount": 10,
+                "limit": 1000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:27080b5eb1fd80cbbfcf51b15c2994a6ebcc24f8992d88c4825fe789ccee8887",
+                "entry_id": "e1"
+              },
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 10,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 10,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "REPLAYED"
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#org_monthly",
+          "scope": "all",
+          "period": "2026-11",
+          "limit": 1000000,
+          "consumed": 10,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:5f6df975cf9097fd98ba2e35a62bdbb65ef30de947ac574b52f287b3b2d9b190"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 10,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:0c0a545f9ae3d2fc37c899cf512b56f6f99a73cd64c9a74c653dcb1a7786238c"
+        }
+      ]
+    },
+    {
+      "name": "count_budget",
+      "why": "each approval counts 1",
+      "budgets": [
+        {
+          "budget": "rp:approvals",
+          "authority": null,
+          "declaration": {
+            "id": "approvals",
+            "applies_to": [
+              "loan.approve"
+            ],
+            "unit": {
+              "kind": "count"
+            },
+            "limit": 2,
+            "period": {
+              "kind": "none"
+            },
+            "scope": {
+              "fixed": "all"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_lending_v1"
+            ],
+            "action": {
+              "type": "loan.approve",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 450000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "rp:approvals",
+                "scope": "all",
+                "period": "all",
+                "enforcement": "hard",
+                "amount": 1,
+                "limit": 2,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:2994b5fe1ee73de9046a8960bba5482949d92eb41307434872d4d7dc748acb0b",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_lending_v1"
+            ],
+            "action": {
+              "type": "loan.approve",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 450000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "rp:approvals",
+                "scope": "all",
+                "period": "all",
+                "enforcement": "hard",
+                "amount": 1,
+                "limit": 2,
+                "consumed_before": 1,
+                "state_digest_before": "sha256:3acc0570a9bc194ba99f410c72737c37367072e9f7c4ee9c4976f1cf2826fb45",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_lending_v1"
+            ],
+            "action": {
+              "type": "loan.approve",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 450000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "budget": "rp:approvals",
+            "scope": "all",
+            "period": {
+              "key": "all"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "rp:approvals",
+          "scope": "all",
+          "period": "all",
+          "limit": 2,
+          "consumed": 2,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:1edcd3ad4b17e59152f28609cf214411abe694880daccb29a63e6ffb3fc7d7dd"
+        }
+      ]
+    },
+    {
+      "name": "hold_settle_across_boundary",
+      "why": "a hold placed in 2026 settles in 2027 and charges 2026",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-12-31T19:55:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1500000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 900,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1500000,
+                "expires_at": "2026-12-31T20:10:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-12-31T19:56:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 600000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 600000,
+            "available": 500000
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-12-31T20:05:00.000Z",
+          "hold": "e1",
+          "reference": "pay-1",
+          "expected": {
+            "outcome": "settled",
+            "entry_id": "e2",
+            "period": "2026",
+            "amount": 1500000
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-12-31T20:06:00.000Z",
+          "hold": "e1",
+          "reference": "pay-1",
+          "expected": {
+            "outcome": "settled",
+            "entry_id": "e2",
+            "period": "2026",
+            "amount": 1500000
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-12-31T20:07:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2027",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:0ee709cfa7dc7dcfe4fecd206c6863e3666c432c6bed0769fd334d6b7af3fb4d",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 1500000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:fdf85df4bcc3929ba8298e9acef6d3c9d7aaba49d77fa29d46ab701f275e6ec9"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2027",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:180b085c31cc6e4b36210e2261afeaab3e4e98f14ce9decc0b0cf1a063f87e66"
+        }
+      ]
+    },
+    {
+      "name": "hold_expires",
+      "why": "an expired hold frees its room and cannot be settled",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 2000000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:04:59.999Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:05:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 1,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:f7d2ea3a1a0d0b325a76013fa7bab0a20595cf1e0e8ab8d3648fb191333b660b",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:05:01.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "expired"
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 1,
+          "held": 0,
+          "version": 3,
+          "state_digest": "sha256:4ec7aa59a2c62c844446ca5b74653a9a25bcc1145453690b7347c698cf964bc0"
+        }
+      ]
+    },
+    {
+      "name": "hold_release",
+      "why": "a released hold frees its room; releasing again is refused",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 2000000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "release",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "released",
+            "entry_id": "e2",
+            "amount": 2000000
+          }
+        },
+        {
+          "op": "release",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "released"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:f7d2ea3a1a0d0b325a76013fa7bab0a20595cf1e0e8ab8d3648fb191333b660b",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 3,
+          "state_digest": "sha256:19f67d898cbe2a326c50af6428b5102d555b29df5c6cd08e523bdb7da3172ea0"
+        }
+      ]
+    },
+    {
+      "name": "hold_revoked_authority",
+      "why": "settlement is refused once the authority is revoked; release still works",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "revoked": true,
+          "expected": {
+            "outcome": "refused",
+            "decision": "AUTHORITY_REVOKED"
+          }
+        },
+        {
+          "op": "release",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "released",
+            "entry_id": "e2",
+            "amount": 1000
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 0,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:f7d2ea3a1a0d0b325a76013fa7bab0a20595cf1e0e8ab8d3648fb191333b660b"
+        }
+      ]
+    },
+    {
+      "name": "hold_expected_state",
+      "why": "a reserve against a state that has moved is refused",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected_state_digest": {
+            "pub_procurement_v3#supplier_annual": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+          },
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected_state_digest": {
+            "pub_procurement_v3#supplier_annual": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "CONFLICT",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "expected_state_digest": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 0,
+          "held": 1000,
+          "version": 1,
+          "state_digest": "sha256:27018fd899eee4501d42a4210f5523f1d5e1ef73607ebe5dd148fdd57dfda562"
+        }
+      ]
+    },
+    {
+      "name": "reverse_once",
+      "why": "a reversed payment frees its room once, in its own period",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-06-01T08:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "reverse",
+          "at": "2027-01-05T08:00:00.000Z",
+          "entry": "e1",
+          "expected": {
+            "outcome": "reversed",
+            "entry_id": "e2",
+            "period": "2026",
+            "amount": 2000000
+          }
+        },
+        {
+          "op": "reverse",
+          "at": "2027-01-05T08:00:01.000Z",
+          "entry": "e1",
+          "expected": {
+            "outcome": "reversed",
+            "entry_id": "e2",
+            "period": "2026",
+            "amount": 2000000
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2027-01-05T09:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2027",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:0ee709cfa7dc7dcfe4fecd206c6863e3666c432c6bed0769fd334d6b7af3fb4d",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 0,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:f7d2ea3a1a0d0b325a76013fa7bab0a20595cf1e0e8ab8d3648fb191333b660b"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2027",
+          "limit": 2000000,
+          "consumed": 2000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:180b085c31cc6e4b36210e2261afeaab3e4e98f14ce9decc0b0cf1a063f87e66"
+        }
+      ]
+    },
+    {
+      "name": "limit_lowered",
+      "why": "a lower limit alters no entry; the budget refuses until back within it",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1500000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 1500000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "set_limit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "budget": "pub_procurement_v3#supplier_annual",
+          "limit": 1000000,
+          "expected": {
+            "outcome": "limit_set",
+            "ledgers": 1
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2027-01-01T08:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2027",
+                "enforcement": "hard",
+                "amount": 1000000,
+                "limit": 1000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:7e5cf8253d81c32c99b9497b012afda2f851062fe8e27ba151f00614fe7d7ac9",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 1000000,
+          "consumed": 1500000,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:89b98f2cb2c21ebe7da350672d0d8c4164dba4f3ae51223268937ab670d9ad8a"
+        },
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2027",
+          "limit": 1000000,
+          "consumed": 1000000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:1ab785abd55918fbb7fed176f512075eb393f67634f19bcf834a4e3efd1c6b5f"
+        }
+      ]
+    },
+    {
+      "name": "new_version_raises_limit",
+      "why": "a new version of the authority raises the limit: the facts use it at once, and the ledger records it at its next commit",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 2000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 2000000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "redeclare",
+          "at": "2026-11-29T10:00:00.000Z",
+          "budget": "pub_procurement_v3#supplier_annual",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 3000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          },
+          "expected": {
+            "outcome": "redeclared"
+          }
+        },
+        {
+          "op": "facts",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "inputs": {
+            "budget_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            },
+            "soft_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            }
+          },
+          "expected": {
+            "outcome": "facts",
+            "facts": {
+              "budget_remaining": 1000000
+            }
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 1000000,
+                "limit": 3000000,
+                "consumed_before": 2000000,
+                "state_digest_before": "sha256:c9c59c46d49be82e5a10fb8012e5cc2887ffdf6d9206f7e120346f5f5f42f5ee",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "BUDGET_EXHAUSTED",
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "budget": "pub_procurement_v3#supplier_annual",
+            "scope": "SUP-1182",
+            "period": {
+              "key": "2026",
+              "starts_at": "2025-12-31T20:00:00.000Z",
+              "ends_at": "2026-12-31T20:00:00.000Z"
+            },
+            "requested": 1,
+            "available": 0
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 3000000,
+          "consumed": 3000000,
+          "held": 0,
+          "version": 3,
+          "state_digest": "sha256:5e98566c051da3749f404f2a3f3b06cfbeaf5e243c743efcf950a2441ce7b303"
+        }
+      ]
+    },
+    {
+      "name": "advisory_overflow",
+      "why": "no amount may take a ledger past 2^53 - 1, even an advisory one",
+      "budgets": [
+        {
+          "budget": "rp:counted",
+          "authority": null,
+          "declaration": {
+            "id": "counted",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 10,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "fixed": "all"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "enforcement": "advisory"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 9007199254740991,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "rp:counted",
+                "scope": "all",
+                "period": "2026",
+                "enforcement": "advisory",
+                "amount": 9007199254740991,
+                "limit": 10,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:1de6ab559c427e9db6cd68e2b939fb37a21b548a24ec854e850628f6240eab67",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "NOT_ACCEPTED",
+            "reason_code": "budget_amount_invalid",
+            "budget": "rp:counted"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-3",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+            "nonce": "nonce-3",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 0,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "rp:counted",
+                "scope": "all",
+                "period": "2026",
+                "enforcement": "advisory",
+                "amount": 0,
+                "limit": 10,
+                "consumed_before": 9007199254740991,
+                "state_digest_before": "sha256:f68f3ea1e5822cafddb6a0c4d93ae4c521e98f959ce637acf62d24c66b4ac5fb",
+                "entry_id": "e2"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "rp:counted",
+          "scope": "all",
+          "period": "2026",
+          "limit": 10,
+          "consumed": 9007199254740991,
+          "held": 0,
+          "version": 2,
+          "state_digest": "sha256:d49375283b1dd5848fe7ff06d7890afce79862b8acfac56954b4bec98e0f7627"
+        }
+      ]
+    },
+    {
+      "name": "redeclared",
+      "why": "an authority that changes a budget's period under the same id is refused",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 1000,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "entry_id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "redeclare",
+          "at": "2026-11-29T10:00:00.000Z",
+          "budget": "pub_procurement_v3#supplier_annual",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "month",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            }
+          },
+          "expected": {
+            "outcome": "redeclared"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "refused",
+            "decision": "NOT_ACCEPTED",
+            "reason_code": "budget_redeclared",
+            "budget": "pub_procurement_v3#supplier_annual"
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 1000,
+          "held": 0,
+          "version": 1,
+          "state_digest": "sha256:e7d052deb0fb1a5c142f1c30037f37d514c78b91dcf7ed42046f95f039c8f0c8"
+        }
+      ]
+    },
+    {
+      "name": "facts_follow_holds_and_expiry",
+      "why": "consumed_before counts live holds; an expired hold no longer counts",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 300000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 300000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "facts",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "inputs": {
+            "budget_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            },
+            "soft_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            }
+          },
+          "expected": {
+            "outcome": "facts",
+            "facts": {
+              "budget_remaining": 1700000
+            }
+          }
+        },
+        {
+          "op": "facts",
+          "at": "2026-11-29T10:05:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1,
+                "currency": "AED"
+              }
+            }
+          },
+          "inputs": {
+            "budget_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            },
+            "soft_remaining": {
+              "source": "relying_party",
+              "type": "number"
+            }
+          },
+          "expected": {
+            "outcome": "facts",
+            "facts": {
+              "budget_remaining": 2000000
+            }
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 0,
+          "held": 300000,
+          "version": 1,
+          "state_digest": "sha256:96d3a63ff1fd3c12d6b974d980185b892e57e64beb9850048ac686c2e6e78996"
+        }
+      ]
+    }
+  ]
+}

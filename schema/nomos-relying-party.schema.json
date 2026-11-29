@@ -111,6 +111,23 @@
           "WebAuthn-ES256"
         ]
       }
+    },
+    "budgets": {
+      "type": "array",
+      "description": "The relying party's own budgets (NOMOS-SPEC-016 §12). Never a limit or ledger state.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["budget", "applies_to", "unit", "period"],
+        "properties": {
+          "budget": { "type": "string", "pattern": "^rp:[a-z0-9][a-z0-9_.-]{0,63}$" },
+          "applies_to": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "authorities": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "unit": { "$ref": "budget.schema.json#/properties/unit" },
+          "period": { "$ref": "budget.schema.json#/properties/period" },
+          "facts": { "$ref": "budget.schema.json#/properties/facts" }
+        }
+      }
     }
   },
   "additionalProperties": true

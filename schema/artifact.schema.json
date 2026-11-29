@@ -180,6 +180,11 @@
             "logging_level": { "type": "string", "enum": ["minimal", "standard", "forensic"] },
             "retention_days": { "type": "integer" }
           }
+        },
+        "budgets": {
+          "type": "array",
+          "description": "Limits across acts (NOMOS-SPEC-001 amendment 2.6.0, NOMOS-SPEC-016 §3.1).",
+          "items": { "$ref": "budget.schema.json" }
         }
       }
     },

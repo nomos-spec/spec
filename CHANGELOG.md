@@ -7,6 +7,22 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-016 Budgets; SPEC-001 amendment 2.6.0; SPEC-009 0.3.0] — 2026-11-29
+
+### Added
+- **[NOMOS-SPEC-016](spec/NOMOS-SPEC-016.md) Budgets (Draft 0.1.0):** limits across many acts. A budget is declared once (in the sealed artifact when the institution's text states the limit, or by the relying party), counts the action types it names, per a scope derived from the verified action, per a calendar period in a named time zone chosen by the relying party's own clock, and is charged in the same transaction as the change. Nothing the carrier sends selects the budget, scope or period. Ledgers supply facts (`consumed_before`, `remaining`, `limit`) that rules read with the existing field comparisons (`amount > budget_remaining`), so no arithmetic enters the rule language. Hard budgets refuse with `BUDGET_EXHAUSTED`; advisory budgets count and inform. Holds for two-phase ledgers, reversal, limits across versions, receipts, discovery.
+- **[`budget-vectors/`](budget-vectors/):** 186 checks (periods across fixed, quarter-hour and daylight-saving zones, a zone that repeats midnight, one that skips it, one that skipped a day; validity; identity; derivation; facts; digests; 20 ledger sequences), generated from the new Python reference `python/nomosprotocol/budgets.py`, and run by `check.mjs`, a JavaScript implementation written from the specification text alone.
+- **[`schema/budget.schema.json`](schema/budget.schema.json)**; `governance.budgets` in the artifact schema; `budgets` in the relying-party document schema.
+- **[SPEC-001 amendment 2.6.0](spec/drafts/NOMOS-SPEC-001-amendment-2.6.0.md):** `governance.budgets`. A constraint is a condition over one execution; a limit across executions is a budget, enforced only where executions are committed.
+
+### Changed
+- **NOMOS-SPEC-009 0.3.0:** `BUDGET_EXHAUSTED` (409, nonce unrecorded, the same Act may be resubmitted); `NOT_ACCEPTED` also covers an act a budget cannot count; the relying-party document may list its own budgets, never their limits.
+
+### Fixed
+- **The `budget` constraint gap disclosed on 2026-09-14.** SPEC-001 §3.7 said constraints of type `budget` "MUST be enforced on every execution" without distinguishing a per-execution limit from a cumulative one, which no stateless evaluator can enforce against a total its caller reports. Amendment 2.6.0 separates them and SPEC-016 defines the cumulative case.
+
+---
+
 ## [Licensing: specifications CC BY 4.0, code Apache 2.0, a patent commitment, trademarks] — 2026-11-27
 
 ### Changed

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nomosprotocol.com/schema/budget.schema.json",
+  "title": "NOMOS budget declaration (NOMOS-SPEC-016 §3.1)",
+  "description": "A limit across acts. Structure only: §3.3 also requires a known IANA time zone, unique ids and fact names, and declared facts, which a schema cannot check.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "applies_to", "unit", "limit", "period", "scope"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$" },
+    "applies_to": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "unit": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "currency", "minor_units"],
+          "properties": { "kind": { "const": "money" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                          "minor_units": { "type": "integer", "minimum": 0, "maximum": 4 } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "count" } } }
+      ]
+    },
+    "limit": { "$ref": "#/$defs/amount" },
+    "period": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "none" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "time_zone"],
+          "properties": { "kind": { "enum": ["year", "quarter", "month", "day"] }, "time_zone": { "type": "string", "minLength": 1 } } }
+      ]
+    },
+    "scope": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["from"], "properties": { "from": { "$ref": "#/$defs/path" } } },
+        { "type": "object", "additionalProperties": false, "required": ["fixed"], "properties": { "fixed": { "type": "string", "minLength": 1 } } }
+      ]
+    },
+    "amount": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["from"],
+          "properties": { "from": { "$ref": "#/$defs/path" }, "currency_from": { "$ref": "#/$defs/path" } } },
+        { "type": "object", "additionalProperties": false, "required": ["each"], "properties": { "each": { "$ref": "#/$defs/amount" } } }
+      ]
+    },
+    "enforcement": { "enum": ["hard", "advisory"] },
+    "facts": {
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": { "consumed_before": { "type": "string", "minLength": 1 }, "remaining": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 } }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "document": { "type": "string" }, "section": { "type": "string" }, "text": { "type": "string" } }
+    },
+    "authorities": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 },
+                     "description": "Relying-party budgets only (§3.2)." }
+  },
+  "$defs": {
+    "amount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "path": { "type": "string", "pattern": "^action\\.(subject|params(\\.[A-Za-z_][A-Za-z0-9_]*)+)$" }
+  }
+}
