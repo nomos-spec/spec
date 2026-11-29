@@ -7,6 +7,13 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Python reference 0.3.0] — 2026-11-29
+
+### Added
+- **`nomosprotocol` 0.3.0 on PyPI:** the Python reference as published now includes `nomosprotocol.budgets` (NOMOS-SPEC-016 0.1.0), which generates and passes the 200 budget vectors. 0.2.0, published on 2026-11-24, predates it. `SPECIFICATIONS` and the package README now state what it is checked against: NOMOS-SPEC-008 0.7.0 with rev. 0.8.0 and rev. 0.9.0, NOMOS-SPEC-009 0.3.0, NOMOS-SPEC-016 0.1.0.
+
+---
+
 ## [NOMOS-SPEC-016 Budgets; SPEC-001 amendment 2.6.0; SPEC-009 0.3.0] — 2026-11-29
 
 ### Added
