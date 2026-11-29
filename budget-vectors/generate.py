@@ -41,7 +41,7 @@ PERIODS = [
     ("santiago_midnight_gap", "2023-09-03T12:00:00.000Z", "day", "America/Santiago", "local 00:00 never occurs: the day starts at the transition"),
     ("santiago_before_gap", "2023-09-03T03:59:59.999Z", "day", "America/Santiago", "the last instant of 2 September"),
     ("havana_midnight_twice", "2023-11-05T12:00:00.000Z", "day", "America/Havana", "local 00:00 occurs twice: the day starts at the earlier"),
-    ("sao_paulo_key_decides", "2018-02-18T02:30:00.000Z", "day", "America/Sao_Paulo", "the clocks went back across midnight: the instant is after 18 February began, yet its local date is 17 February, and the key decides"),
+    ("sao_paulo_back_at_midnight", "2018-02-18T02:30:00.000Z", "day", "America/Sao_Paulo", "the clocks went back at local midnight: at the transition the new offset applies, so 00:00 of 18 February never occurred at the old one, and 17 February lasted 25 hours"),
     ("apia_skipped_day", "2011-12-30T10:00:00.000Z", "day", "Pacific/Apia", "30 December 2011 never happened in Samoa"),
     ("apia_short_month", "2011-12-29T10:00:00.000Z", "month", "Pacific/Apia", "a month that lost a day"),
     ("none", "2026-11-29T10:00:00.000Z", "none", None, "a budget that never starts again"),
@@ -80,6 +80,7 @@ def validity():
         ("missing_time_zone", decl(period={"kind": "year"}), False, "a calendar period needs its time zone"),
         ("none_with_time_zone", decl(period={"kind": "none", "time_zone": "Asia/Dubai"}), False, "none has no time zone"),
         ("unknown_time_zone", decl(period={"kind": "year", "time_zone": "Asia/Atlantis"}), False, "not in the tz database"),
+        ("time_zone_wrong_case", decl(period={"kind": "year", "time_zone": "asia/dubai"}), False, "names are spelled exactly as the tz database spells them"),
         ("scope_bad_path", decl(scope={"from": "subject"}), False, "paths start at action"),
         ("scope_outside_action", decl(scope={"from": "act.relying_party"}), False, "nothing outside the action selects a scope"),
         ("scope_empty_fixed", decl(scope={"fixed": ""}), False, "a fixed scope is non-empty"),
@@ -143,7 +144,8 @@ def derivations():
         ("empty_subject", decl(), {**pay(), "subject": ""}, "an empty scope cannot be counted"),
         ("float_scope", decl(scope={"from": "action.params.supplier_id"}), pay(supplier_id=11.5), "a fractional scope is not a scope"),
         ("bool_scope", decl(scope={"from": "action.params.flag"}), pay(flag=True), "true is not a scope"),
-        ("array_path_not_traversed", decl(scope={"from": "action.params.payees.0"}), pay(payees=["SUP-1"]), "arrays are not traversed"),
+        ("array_path_not_traversed", decl(scope={"from": "action.params.payees.id"}), pay(payees=[{"id": "SUP-1"}]), "arrays are not traversed"),
+        ("own_members_only", decl(scope={"from": "action.params.constructor"}), pay(), "only the object's own members: nothing inherited is a value"),
         ("missing_amount", decl(), {"type": "payment.create", "subject": "SUP-1182", "params": {"currency": "AED"}}, "an act with no amount cannot be counted"),
         ("fractional_amount", decl(), pay(amount=4500.5), "amounts are whole minor units"),
         ("negative_amount", decl(), pay(amount=-1), "an act cannot add room"),
@@ -235,6 +237,7 @@ def sequences():
     sup = ("pub_procurement_v3#supplier_annual", decl(facts={"remaining": "budget_remaining"}), "pub_procurement_v3")
     org_month = ("pub_procurement_v3#org_monthly", decl(id="org_monthly", limit=1_000_000, period={"kind": "month", "time_zone": "Asia/Dubai"}, scope={"fixed": "all"}), "pub_procurement_v3")
     soft = ("pub_procurement_v3#supplier_soft", decl(id="supplier_soft", limit=1_000_000, enforcement="advisory", facts={"remaining": "soft_remaining"}), "pub_procurement_v3")
+    rp_cap = ("rp:supplier_cap", decl(id="supplier_cap", facts=None), None)
     rp_daily = ("rp:payments_daily", decl(id="payments_daily", limit=500_000, period={"kind": "day", "time_zone": "Asia/Dubai"}, scope={"fixed": "all"}), None)
     count = ("rp:approvals", {"id": "approvals", "applies_to": ["loan.approve"], "unit": {"kind": "count"}, "limit": 2, "period": {"kind": "none"}, "scope": {"fixed": "all"}}, None)
     inputs = {"budget_remaining": {"source": "relying_party", "type": "number"}, "soft_remaining": {"source": "relying_party", "type": "number"}}
@@ -302,11 +305,25 @@ def sequences():
             {"op": "commit", "at": "2026-11-29T10:05:00.000Z", "act": act(3, 1)},
             {"op": "settle", "at": "2026-11-29T10:05:01.000Z", "hold": "e1"},
         ]),
+        ("refused_settle_records_nothing", "a refused settle does not record the expiry it found; the next operation does", [sup], [
+            {"op": "reserve", "at": T, "act": act(1, 1_000), "ttl_seconds": 60},
+            {"op": "settle", "at": "2026-11-29T10:01:00.000Z", "hold": "e1"},
+            {"op": "commit", "at": "2026-11-29T10:02:00.000Z", "act": act(2, 5)},
+        ]),
         ("hold_release", "a released hold frees its room; releasing again is refused", [sup], [
             {"op": "reserve", "at": T, "act": act(1, 2_000_000), "ttl_seconds": 300},
             {"op": "release", "at": T, "hold": "e1"},
             {"op": "release", "at": T, "hold": "e1"},
             {"op": "commit", "at": T, "act": act(2, 2_000_000)},
+        ]),
+        ("settle_edges", "a repeat settle without the reference is refused; a resolved hold's status is reported before its authority", [sup], [
+            {"op": "reserve", "at": T, "act": act(1, 1_000), "ttl_seconds": 300},
+            {"op": "settle", "at": T, "hold": "e1", "reference": "pay-1"},
+            {"op": "settle", "at": T, "hold": "e1"},
+            {"op": "settle", "at": T, "hold": "e1", "reference": "pay-2"},
+            {"op": "reserve", "at": T, "act": act(2, 1_000), "ttl_seconds": 300},
+            {"op": "release", "at": T, "hold": "e3"},
+            {"op": "settle", "at": T, "hold": "e3", "revoked": True},
         ]),
         ("hold_revoked_authority", "settlement is refused once the authority is revoked; release still works", [sup], [
             {"op": "reserve", "at": T, "act": act(1, 1_000), "ttl_seconds": 300},
@@ -325,9 +342,9 @@ def sequences():
             {"op": "reverse", "at": "2027-01-05T08:00:01.000Z", "entry": "e1"},
             {"op": "commit", "at": "2027-01-05T09:00:00.000Z", "act": act(2, 2_000_000)},
         ]),
-        ("limit_lowered", "a lower limit alters no entry; the budget refuses until back within it", [sup], [
+        ("limit_lowered", "a relying party lowers its own limit: no entry changes; the budget refuses until back within it", [rp_cap], [
             {"op": "commit", "at": T, "act": act(1, 1_500_000)},
-            {"op": "set_limit", "at": T, "budget": "pub_procurement_v3#supplier_annual", "limit": 1_000_000},
+            {"op": "set_limit", "at": T, "budget": "rp:supplier_cap", "limit": 1_000_000},
             {"op": "commit", "at": T, "act": act(2, 1)},
             {"op": "commit", "at": "2027-01-01T08:00:00.000Z", "act": act(3, 1_000_000)},
         ]),

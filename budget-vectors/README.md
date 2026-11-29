@@ -13,7 +13,7 @@ date used has had stable rules since the vectors were made.
 | Group | Section | Input → expected |
 |---|---|---|
 | `periods` | §4 | `at`, `period` → `{ key, starts_at, ends_at }` (`{ key: "all" }` for `none`) |
-| `validity` | §3.3 | a `declaration` (with `relying_party`), or a set of `budgets` with the artifact's `inputs` and, for a relying party's set, the `authority_budgets` → `{ valid }`. Only `valid` is normative; `reason` names the first problem the reference found |
+| `validity` | §3.3 | a `declaration` (with `relying_party`), or a set of `budgets` with the artifact's `inputs` and, for a relying party's set, the `authority_budgets` → `{ valid }`. Only `valid` is normative; `reason` names the first problem the reference found. Rule 4 is checked only when `inputs` is not null |
 | `identity` | §3.4 | `declaration` → its identity, `sha256:<hex>` |
 | `derive` | §5.1, §5.2 | `declaration`, verified `action` → `{ scope, amount }`, or the refusal `{ decision, reason_code }` |
 | `digests` | §2.3 | a ledger `state` → its state digest |
@@ -41,7 +41,7 @@ number.
 | `settle` | §8.2 of entry `hold`, with an optional settlement `reference`; `revoked: true` means the authorization no longer stands | `{ outcome: "settled", entry_id, period, amount }`; a repeat with the same reference returns the same |
 | `release` | §8.3 of entry `hold` | `{ outcome: "released", entry_id, amount }` |
 | `reverse` | §9 of entry `entry` | `{ outcome: "reversed", entry_id, period, amount }`; a second reversal returns the first |
-| `set_limit` | §13: the relying party sets its budget's limit at `at` | `{ outcome: "limit_set", ledgers }`: how many existing ledgers of the current period recorded it at once |
+| `set_limit` | §13: the relying party sets the limit of its own budget at `at` | `{ outcome: "limit_set", ledgers }`: how many existing ledgers of the current period changed limit at once |
 | `redeclare` | the budget's declaration in force becomes `declaration` (a new version of its authority), with no other effect | `{ outcome: "redeclared" }` |
 | `facts` | §6 for `act` at `at`, against the artifact's `inputs`, taking no ledger: holds expired by `at` do not count, and the limit is the one in force | `{ outcome: "facts", facts }` |
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from .jcs import jcs, sha256_hex
 
@@ -56,8 +56,15 @@ def _is_path(p: Any) -> bool:
     return len(segs) >= 1 and all(_SEGMENT.match(s) for s in segs)
 
 
+_ZONES: Optional[frozenset] = None
+
+
 def _known_zone(z: Any) -> bool:
-    if not isinstance(z, str) or not z or z.startswith("/") or ".." in z:
+    """An IANA time zone name exactly as the tz database spells it (case included)."""
+    global _ZONES
+    if _ZONES is None:
+        _ZONES = frozenset(available_timezones())
+    if not isinstance(z, str) or z not in _ZONES:
         return False
     try:
         ZoneInfo(z)
@@ -269,7 +276,7 @@ def period_key(ms: int, period: dict) -> str:
     if kind == "none":
         return "all"
     d = local_date(ms, ZoneInfo(period["time_zone"]))
-    if not 1 <= d.year <= 9999:
+    if not 1900 <= d.year <= 9999:
         raise ValueError("instant out of range")
     if kind == "year":
         return f"{d.year:04d}"
@@ -524,7 +531,15 @@ class Book:
         return e
 
     def settle(self, entry_id: str, now: int, reference: Optional[str] = None, revoked: bool = False) -> dict:
-        """§8.2: in the ledger the hold was placed in, whatever period `now` is in."""
+        """§8.2: in the ledger the hold was placed in, whatever period `now` is in. A refusal changes nothing."""
+        snapshot = self._snapshot()
+        try:
+            return self._settle(entry_id, now, reference, revoked)
+        except Refusal:
+            self._restore(snapshot)
+            raise
+
+    def _settle(self, entry_id: str, now: int, reference: Optional[str], revoked: bool) -> dict:
         h = self._hold(entry_id)
         led = self.ledgers[(h["budget"], h["scope"], h["period"])]
         self._expire(led, now)
@@ -546,6 +561,14 @@ class Book:
         return {"outcome": "settled", "entry_id": e["entry_id"], "period": led.period, "amount": h["amount"]}
 
     def release(self, entry_id: str, now: int) -> dict:
+        snapshot = self._snapshot()
+        try:
+            return self._release(entry_id, now)
+        except Refusal:
+            self._restore(snapshot)
+            raise
+
+    def _release(self, entry_id: str, now: int) -> dict:
         h = self._hold(entry_id)
         led = self.ledgers[(h["budget"], h["scope"], h["period"])]
         self._expire(led, now)
@@ -590,7 +613,10 @@ class Book:
         for b in self.budgets:
             if not b.applies(act["action"]["type"], act["authorities"]):
                 continue
-            scope, _ = derive(b.declaration, act["action"])
+            try:
+                scope, _ = derive(b.declaration, act["action"])
+            except Refusal:
+                continue          # an act this budget cannot count is refused at commit; nothing to supply
             led = self.ledgers.get((b.key, scope, period_key(now, b.declaration["period"])))
             consumed, held = (led.consumed, led.held) if led else (0, 0)
             if led:   # holds that have expired by `now` no longer count, even before any ledger is taken

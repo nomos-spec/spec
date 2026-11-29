@@ -241,7 +241,7 @@
       "why": "local 00:00 occurs twice: the day starts at the earlier"
     },
     {
-      "name": "sao_paulo_key_decides",
+      "name": "sao_paulo_back_at_midnight",
       "at": "2018-02-18T02:30:00.000Z",
       "period": {
         "kind": "day",
@@ -252,7 +252,7 @@
         "starts_at": "2018-02-17T02:00:00.000Z",
         "ends_at": "2018-02-18T03:00:00.000Z"
       },
-      "why": "the clocks went back across midnight: the instant is after 18 February began, yet its local date is 17 February, and the key decides"
+      "why": "the clocks went back at local midnight: at the transition the new offset applies, so 00:00 of 18 February never occurred at the old one, and 17 February lasted 25 hours"
     },
     {
       "name": "apia_skipped_day",
@@ -889,6 +889,38 @@
         "reason": "invalid_time_zone"
       },
       "why": "not in the tz database"
+    },
+    {
+      "name": "time_zone_wrong_case",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "asia/dubai"
+        },
+        "scope": {
+          "from": "action.subject"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "relying_party": false,
+      "expected": {
+        "valid": false,
+        "reason": "invalid_time_zone"
+      },
+      "why": "names are spelled exactly as the tz database spells them"
     },
     {
       "name": "scope_bad_path",
@@ -2338,7 +2370,7 @@
           "time_zone": "Asia/Dubai"
         },
         "scope": {
-          "from": "action.params.payees.0"
+          "from": "action.params.payees.id"
         },
         "amount": {
           "from": "action.params.amount",
@@ -2352,7 +2384,9 @@
           "amount": 450000,
           "currency": "AED",
           "payees": [
-            "SUP-1"
+            {
+              "id": "SUP-1"
+            }
           ]
         }
       },
@@ -2361,6 +2395,45 @@
         "reason_code": "budget_scope_invalid"
       },
       "why": "arrays are not traversed"
+    },
+    {
+      "name": "own_members_only",
+      "declaration": {
+        "id": "supplier_annual",
+        "applies_to": [
+          "payment.create"
+        ],
+        "unit": {
+          "kind": "money",
+          "currency": "AED",
+          "minor_units": 2
+        },
+        "limit": 2000000,
+        "period": {
+          "kind": "year",
+          "time_zone": "Asia/Dubai"
+        },
+        "scope": {
+          "from": "action.params.constructor"
+        },
+        "amount": {
+          "from": "action.params.amount",
+          "currency_from": "action.params.currency"
+        }
+      },
+      "action": {
+        "type": "payment.create",
+        "subject": "SUP-1182",
+        "params": {
+          "amount": 450000,
+          "currency": "AED"
+        }
+      },
+      "expected": {
+        "decision": "NOT_ACCEPTED",
+        "reason_code": "budget_scope_invalid"
+      },
+      "why": "only the object's own members: nothing inherited is a value"
     },
     {
       "name": "missing_amount",
@@ -5034,6 +5107,137 @@
       ]
     },
     {
+      "name": "refused_settle_records_nothing",
+      "why": "a refused settle does not record the expiry it found; the next operation does",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 60,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1000,
+                "expires_at": "2026-11-29T10:01:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:01:00.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "expired"
+          }
+        },
+        {
+          "op": "commit",
+          "at": "2026-11-29T10:02:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 5,
+                "currency": "AED"
+              }
+            }
+          },
+          "expected": {
+            "outcome": "committed",
+            "budgets": [
+              {
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "enforcement": "hard",
+                "amount": 5,
+                "limit": 2000000,
+                "consumed_before": 0,
+                "state_digest_before": "sha256:f7d2ea3a1a0d0b325a76013fa7bab0a20595cf1e0e8ab8d3648fb191333b660b",
+                "entry_id": "e3"
+              }
+            ]
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 5,
+          "held": 0,
+          "version": 3,
+          "state_digest": "sha256:2ff3e51c0176ba638aba5e061810a080780446942653fc2a09fba7976c134591"
+        }
+      ]
+    },
+    {
       "name": "hold_release",
       "why": "a released hold frees its room; releasing again is refused",
       "budgets": [
@@ -5171,6 +5375,180 @@
           "held": 0,
           "version": 3,
           "state_digest": "sha256:19f67d898cbe2a326c50af6428b5102d555b29df5c6cd08e523bdb7da3172ea0"
+        }
+      ]
+    },
+    {
+      "name": "settle_edges",
+      "why": "a repeat settle without the reference is refused; a resolved hold's status is reported before its authority",
+      "budgets": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "authority": "pub_procurement_v3",
+          "declaration": {
+            "id": "supplier_annual",
+            "applies_to": [
+              "payment.create"
+            ],
+            "unit": {
+              "kind": "money",
+              "currency": "AED",
+              "minor_units": 2
+            },
+            "limit": 2000000,
+            "period": {
+              "kind": "year",
+              "time_zone": "Asia/Dubai"
+            },
+            "scope": {
+              "from": "action.subject"
+            },
+            "amount": {
+              "from": "action.params.amount",
+              "currency_from": "action.params.currency"
+            },
+            "facts": {
+              "remaining": "budget_remaining"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-1",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+            "nonce": "nonce-1",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e1",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a"
+              }
+            ]
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "reference": "pay-1",
+          "expected": {
+            "outcome": "settled",
+            "entry_id": "e2",
+            "period": "2026",
+            "amount": 1000
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "settled"
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e1",
+          "reference": "pay-2",
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "settled"
+          }
+        },
+        {
+          "op": "reserve",
+          "at": "2026-11-29T10:00:00.000Z",
+          "act": {
+            "act_id": "act-2",
+            "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+            "nonce": "nonce-2",
+            "authorities": [
+              "pub_procurement_v3"
+            ],
+            "action": {
+              "type": "payment.create",
+              "subject": "SUP-1182",
+              "params": {
+                "amount": 1000,
+                "currency": "AED"
+              }
+            }
+          },
+          "ttl_seconds": 300,
+          "expected": {
+            "outcome": "held",
+            "holds": [
+              {
+                "entry_id": "e3",
+                "budget": "pub_procurement_v3#supplier_annual",
+                "scope": "SUP-1182",
+                "period": "2026",
+                "amount": 1000,
+                "expires_at": "2026-11-29T10:05:00.000Z",
+                "state_digest_before": "sha256:257dec06ec2684aced3b4a4016be0a529e6e0ed69d75a4c7aefda7fa0690c332"
+              }
+            ]
+          }
+        },
+        {
+          "op": "release",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e3",
+          "expected": {
+            "outcome": "released",
+            "entry_id": "e4",
+            "amount": 1000
+          }
+        },
+        {
+          "op": "settle",
+          "at": "2026-11-29T10:00:00.000Z",
+          "hold": "e3",
+          "revoked": true,
+          "expected": {
+            "outcome": "refused",
+            "decision": "ALREADY_RESOLVED",
+            "status": "released"
+          }
+        }
+      ],
+      "final": [
+        {
+          "budget": "pub_procurement_v3#supplier_annual",
+          "scope": "SUP-1182",
+          "period": "2026",
+          "limit": 2000000,
+          "consumed": 1000,
+          "held": 0,
+          "version": 4,
+          "state_digest": "sha256:c5efbb7fb2afd18646ae780b50ef843893820ab40ab39897bcea830f920f9183"
         }
       ]
     },
@@ -5553,13 +5931,13 @@
     },
     {
       "name": "limit_lowered",
-      "why": "a lower limit alters no entry; the budget refuses until back within it",
+      "why": "a relying party lowers its own limit: no entry changes; the budget refuses until back within it",
       "budgets": [
         {
-          "budget": "pub_procurement_v3#supplier_annual",
-          "authority": "pub_procurement_v3",
+          "budget": "rp:supplier_cap",
+          "authority": null,
           "declaration": {
-            "id": "supplier_annual",
+            "id": "supplier_cap",
             "applies_to": [
               "payment.create"
             ],
@@ -5579,9 +5957,6 @@
             "amount": {
               "from": "action.params.amount",
               "currency_from": "action.params.currency"
-            },
-            "facts": {
-              "remaining": "budget_remaining"
             }
           }
         }
@@ -5610,14 +5985,14 @@
             "outcome": "committed",
             "budgets": [
               {
-                "budget": "pub_procurement_v3#supplier_annual",
+                "budget": "rp:supplier_cap",
                 "scope": "SUP-1182",
                 "period": "2026",
                 "enforcement": "hard",
                 "amount": 1500000,
                 "limit": 2000000,
                 "consumed_before": 0,
-                "state_digest_before": "sha256:c6b70214051b1c9ea4c1a6fa44feabd558055b32405dc6c59ae0108f50bc917a",
+                "state_digest_before": "sha256:43e97025beac339e453694c84f6770f6ee40c3e7ad11f570a5d0ae5e53c1babe",
                 "entry_id": "e1"
               }
             ]
@@ -5626,7 +6001,7 @@
         {
           "op": "set_limit",
           "at": "2026-11-29T10:00:00.000Z",
-          "budget": "pub_procurement_v3#supplier_annual",
+          "budget": "rp:supplier_cap",
           "limit": 1000000,
           "expected": {
             "outcome": "limit_set",
@@ -5657,7 +6032,7 @@
             "decision": "BUDGET_EXHAUSTED",
             "act_id": "act-2",
             "act_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
-            "budget": "pub_procurement_v3#supplier_annual",
+            "budget": "rp:supplier_cap",
             "scope": "SUP-1182",
             "period": {
               "key": "2026",
@@ -5691,14 +6066,14 @@
             "outcome": "committed",
             "budgets": [
               {
-                "budget": "pub_procurement_v3#supplier_annual",
+                "budget": "rp:supplier_cap",
                 "scope": "SUP-1182",
                 "period": "2027",
                 "enforcement": "hard",
                 "amount": 1000000,
                 "limit": 1000000,
                 "consumed_before": 0,
-                "state_digest_before": "sha256:7e5cf8253d81c32c99b9497b012afda2f851062fe8e27ba151f00614fe7d7ac9",
+                "state_digest_before": "sha256:6940670806a5f2bdc0a60e2990fb23b35b2f7081b5d6916f5cd4db12da228a3d",
                 "entry_id": "e2"
               }
             ]
@@ -5707,24 +6082,24 @@
       ],
       "final": [
         {
-          "budget": "pub_procurement_v3#supplier_annual",
+          "budget": "rp:supplier_cap",
           "scope": "SUP-1182",
           "period": "2026",
           "limit": 1000000,
           "consumed": 1500000,
           "held": 0,
           "version": 2,
-          "state_digest": "sha256:89b98f2cb2c21ebe7da350672d0d8c4164dba4f3ae51223268937ab670d9ad8a"
+          "state_digest": "sha256:5ce717979070e334aa2be1a39c931f338cfbe18bee650eb6f03f6a06c13dceb0"
         },
         {
-          "budget": "pub_procurement_v3#supplier_annual",
+          "budget": "rp:supplier_cap",
           "scope": "SUP-1182",
           "period": "2027",
           "limit": 1000000,
           "consumed": 1000000,
           "held": 0,
           "version": 1,
-          "state_digest": "sha256:1ab785abd55918fbb7fed176f512075eb393f67634f19bcf834a4e3efd1c6b5f"
+          "state_digest": "sha256:5e182cd14aedef71e33a458d45e78f8a6e56ef738486a1ba9d194f075ad99ba6"
         }
       ]
     },

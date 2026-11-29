@@ -124,8 +124,8 @@ The **state digest** of a ledger is `sha256:` over the JCS serialization of
 
 with the ledger's values. It lets a party that read a ledger state, and a party that later sees a
 receipt, agree on exactly which state an act was checked against. A ledger that accepts
-`expected_state_digest` from a caller (§8.1) compares it with the digest of its state after
-expiring stale holds and before applying the caller's change.
+`expected_state_digest` from a caller (§8.1) compares it with the digest of its state after expiring stale holds and recording the limit in force (§7.1 step 3), and before applying
+the caller's change.
 
 ---
 
@@ -155,12 +155,12 @@ expiring stale holds and before applying the caller's change.
 | `applies_to` | REQUIRED. A non-empty array of distinct `action.type` values the budget counts. |
 | `unit` | REQUIRED. `{ "kind": "money", "currency": C, "minor_units": m }`, where C is an ISO 4217 alphabetic code (`^[A-Z]{3}$`) and m an integer from 0 to 4, or `{ "kind": "count" }`. |
 | `limit` | REQUIRED. An amount (§1), in minor units for money. |
-| `period` | REQUIRED. `{ "kind": K, "time_zone": Z }`, K one of `year`, `quarter`, `month`, `day`, `none`, and Z an IANA time zone name (§4). `time_zone` is REQUIRED unless K is `none`, and MUST be absent when it is. |
+| `period` | REQUIRED. `{ "kind": K, "time_zone": Z }`, K one of `year`, `quarter`, `month`, `day`, `none`, and Z an IANA time zone name spelled exactly as the tz database spells it, case included (§4). `time_zone` is REQUIRED unless K is `none`, and MUST be absent when it is. |
 | `scope` | REQUIRED. `{ "from": P }`, P a path (§5.1), or `{ "fixed": S }`, S a non-empty string. |
 | `amount` | REQUIRED for money: `{ "from": P, "currency_from": Q }`, P and Q paths; `currency_from` defaults to `action.params.currency`. For count: `{ "from": P }`, or `{ "each": n }` with n an amount; absent means `{ "each": 1 }`. |
 | `enforcement` | OPTIONAL. `hard` (default) or `advisory`. |
-| `facts` | OPTIONAL. Maps any of `consumed_before`, `remaining` and `limit` to the name of a fact the ledger supplies (§6). |
-| `source` | OPTIONAL. Where the limit is written. `document`, `section` and `text` are strings. |
+| `facts` | OPTIONAL. A non-empty object mapping any of `consumed_before`, `remaining` and `limit` to the name of a fact the ledger supplies (§6): a non-empty string. No two members map the same name. |
+| `source` | OPTIONAL. Where the limit is written: an object whose members `document`, `section` and `text` are each OPTIONAL and, when present, strings. |
 
 ### 3.2 Who declares
 
@@ -171,8 +171,7 @@ apply the budget. It MUST NOT apply a higher limit than the one declared, and it
 declared hard budget as advisory.
 
 **The relying party.** A relying party MAY apply budgets of its own, in addition. A relying-party
-budget has the members of §3.1 and MAY carry `authorities`, a non-empty array of
-`meta.artifact_id` values; it then counts only acts committed under one of those authorities.
+budget has the members of §3.1 and MAY carry `authorities`, a non-empty array of distinct `meta.artifact_id` values; it then counts only acts committed under one of those authorities.
 Without `authorities` it counts every act it commits whose action type is in `applies_to`.
 
 ### 3.3 Validity
@@ -181,8 +180,9 @@ A declaration is valid only if every requirement of §3.1 holds, and:
 
 1. for a money unit, `amount` has `from` (and `currency_from` defaults if absent), never `each`;
 2. no two budgets of the same declarer share an `id`;
-3. no two budgets that can apply to the same act map the same fact name (§6), and no relying-party
-   budget maps a fact name that a budget of the authority maps;
+3. no two budgets of one declarer that can apply to the same act map the same fact name (§6), and
+   no relying-party budget maps a fact name that any budget of an authority it accepts maps,
+   whatever action types the two count;
 4. for a budget in `governance.budgets`, every fact name it maps is declared in the artifact's
    `data_contract.inputs` with `"source": "relying_party"` and `"type": "number"`;
 5. it has no member that §3.1 (and, for a relying-party budget, `authorities`) does not list, at
@@ -225,8 +225,8 @@ as given by the IANA time zone database. The period's key and its first date are
 | `month` | `YYYY-MM` | YYYY-MM-01 |
 | `day` | `YYYY-MM-DD` | *d* |
 
-Years are written with four digits and months and days with two. Instants outside the years 0001 to
-9999 are out of range.
+Years are written with four digits and months and days with two. Instants whose local year is outside 1900 to 9999 are out of range. At the
+instant of a transition, local time uses the offset that begins at that instant.
 
 **The key decides.** Which ledger an act is charged to is decided by the key of the commit time
 alone. Nothing else about the period affects any decision in this specification.
@@ -234,7 +234,8 @@ alone. Nothing else about the period affects any decision in this specification.
 **Start and end.** A period's `starts_at` is the instant at which local time 00:00 of its first
 date occurs in Z. If that local time occurs twice, it is the earlier instant. If it does not occur,
 because it falls in a forward transition, it is the instant of that transition. A period's
-`ends_at` is the `starts_at` of the period that follows it. These are reported to people and to
+`ends_at` is the `starts_at` of the period whose first date is the next first date of its kind
+(for `day`, the next calendar date, whether or not that date occurred in Z). These are reported to people and to
 carriers (§10, §11). Because the tz database contains backward transitions across midnight, an
 instant inside [`starts_at`, `ends_at`) can have the key of the previous period. The key still
 decides.
@@ -256,19 +257,19 @@ Everything below is derived from the verified action, never from anything else i
 
 ### 5.1 Paths and the scope
 
-A path is `action.subject` or `action.params.` followed by one or more segments joined by `.`,
-each matching `^[A-Za-z_][A-Za-z0-9_]*$`. It names a member of the verified `action` object, one
-object level per segment; arrays are not traversed.
+A path matches `^action\.(subject|params(\.[A-Za-z_][A-Za-z0-9_]*)+)$`. It names a member of the
+verified `action` object, one object level per segment, by the object's own members only; arrays
+are not traversed.
 
-The scope of an act under `{ "from": P }` is the value at P: a non-empty string as it is, or a safe
-integer written in decimal without sign, leading zeros or exponent (`0` for zero). Any other value,
+The scope of an act under `{ "from": P }` is the value at P: a non-empty string as it is, or an amount (§1) written in decimal without
+leading zeros or exponent (`0` for zero). Any other value,
 or no value, means the act cannot be counted: the relying party MUST NOT commit it, and answers
 `NOT_ACCEPTED` with `reason_code` `budget_scope_invalid`. Under `{ "fixed": S }` the scope is S.
 
 ### 5.2 The amount
 
 Under `{ "from": P }` the amount is the value at P, which MUST be an amount (§1). Under
-`{ "each": n }` it is n. A money budget also reads the value at `currency_from`, which MUST be a
+`{ "each": n }` it is n. A money budget then reads the value at `currency_from`, which MUST be a
 string equal to the budget's `currency`; the amount is in that currency's minor units. A relying
 party MUST NOT convert between currencies to count an act.
 
@@ -276,8 +277,8 @@ Each refusal of this section carries `budget`, the budget key that could not cou
 
 An act whose amount is absent or not an amount is answered `NOT_ACCEPTED` with `reason_code`
 `budget_amount_invalid`. An act whose currency is absent or different is answered `NOT_ACCEPTED`
-with `reason_code` `budget_currency_mismatch`. An act that would take `consumed` or `held` above
-2⁵³ − 1 is answered `NOT_ACCEPTED` with `reason_code` `budget_amount_invalid`.
+with `reason_code` `budget_currency_mismatch`. The scope is derived first, then the amount, then the currency, and the first refusal is the
+answer. An act that would take `consumed` + `held` above 2⁵³ − 1 is answered `NOT_ACCEPTED` with `reason_code` `budget_amount_invalid`.
 
 ---
 
@@ -292,12 +293,14 @@ scope and period:
 | `remaining` | `available` |
 | `limit` | `limit` |
 
-each under the name the declaration maps it to, and only when the authority's `data_contract`
-declares an input of that name with `"source": "relying_party"` (NOMOS-SPEC-008 §7). Supplying a
+each under the name the declaration maps it to, and only to the evaluation of an authority whose `data_contract` declares an input of that name
+with `"source": "relying_party"` (NOMOS-SPEC-008 §7). Supplying a
 name the authority does not declare from this channel is a `FACT_SOURCE_VIOLATION`, never a
 silent extra fact.
 
-For verification, the facts are computed from the period of the instant of verification. Inside
+For verification, the facts are computed from the period of the instant of verification, taking
+no ledger and writing nothing: holds whose expiry has passed do not count, and the limit is the
+one in force (§13). Inside
 the commit transaction they are computed again from the period of the commit time (§7.1), which
 is NOMOS-SPEC-008 §8 step 3: if any differs, the Act is verified again with the new values, and
 committed only if it is still `AUTHORIZED`.
@@ -336,8 +339,8 @@ NOMOS-SPEC-008 §8:
 6. Record the nonce, apply the action, add a `consume` entry to every ledger of step 3 (hard and
    advisory alike), and store the receipt (§11).
 
-The operation is all or nothing: either every applicable ledger is charged and the act committed,
-or nothing is. Taking ledgers in one fixed order is what lets concurrent commits proceed without
+The operation is all or nothing: either every applicable ledger is charged and the act committed, or nothing is. A refusal also
+leaves no ledger created, no expiry recorded and no limit recorded. Taking ledgers in one fixed order is what lets concurrent commits proceed without
 deadlock.
 
 ### 7.2 The carrier selects nothing
@@ -367,7 +370,8 @@ hard budget at the ceiling no approval may pass.
 A ledger that cannot be charged in the transaction that applies the change, such as one operated
 by a separate service, uses holds. Holds count against the ledger from the moment they are placed.
 
-Every refusal below changes nothing.
+Every refusal below changes nothing, not even the record of holds found expired: expiry follows
+from the clock alone, and is recorded by the next operation that takes the ledger.
 
 | Outcome | When |
 |---|---|
@@ -387,11 +391,11 @@ current state digest (§2.3).
 ### 8.2 Settle
 
 Settling a hold moves its amount from `held` to `consumed` **in the ledger in which it was held**,
-whatever period the instant of settlement is in. A ledger MUST refuse to settle a hold that has
-expired, has been released or was authorized by an authority since revoked (NOMOS-SPEC-006) or
+whatever period the instant of settlement is in. The hold's status is checked before its
+authorization: a ledger MUST refuse to settle a hold that has expired, has been released or was authorized by an authority since revoked (NOMOS-SPEC-006) or
 whose issuer's certificate path no longer resolves to the pinned root (NOMOS-SPEC-007). Settling a
-settled hold again with the same settlement reference returns the original receipt and changes
-nothing.
+settled hold again with the same settlement reference returns the original receipt and changes nothing; settling it
+again with another reference, or none, is `ALREADY_RESOLVED`.
 
 ### 8.3 Release
 
@@ -400,8 +404,8 @@ reasons of authority: returning capacity nobody claims cannot exceed any limit.
 
 ### 8.4 Expiry
 
-A hold is expired at every instant at or after its expiry: before any decision on a ledger, the ledger records an
-`expire` entry for each such hold and removes its amount from `held`. An expired hold cannot be
+A hold is expired at every instant at or after its expiry. Commit, reserve, settle and release, on
+every ledger they take and before deciding anything on it, record an `expire` entry for each such hold and removes its amount from `held`. An expired hold cannot be
 settled.
 
 ---
@@ -482,7 +486,9 @@ The limit of a ledger is the limit in force when the ledger is changed:
   release, expiry and reversal, the limit last recorded on the ledger;
 - for a relying-party budget, the limit the relying party has set.
 
-A change of limit applies to the ledgers of the current and later periods, never to a period that
+A relying party changes the limit only of its own budgets; to apply a lower limit than an
+authority declares, it declares a budget of its own (§7.3). A change of limit applies to the
+ledgers of the current and later periods, never to a period that
 has ended, and is itself recorded (it changes `version`). A ledger records the limit in force
 whenever an act is committed or held on it (§7.1 step 3). A relying party that changes the limit of
 its own budget SHOULD also record it at once on every existing ledger of the current period, so
@@ -534,7 +540,8 @@ and across midnight, a time zone that repeats midnight and one that skipped a da
 identity; derivation and its refusals; facts; state digests; and ledger sequences: an exact fit,
 the relying party's clock at a year boundary, several budgets all or nothing, an authority's budget
 with a relying party's, advisory budgets and their overflow, holds settled across a period boundary,
-expiry, release, a revoked authority, a stale expected state, reversal, a lowered limit, a new
+expiry, release, a refused settle that records nothing, a revoked authority, a stale expected
+state, reversal, a lowered limit, a new
 version that raises one, and a redeclared budget. Concurrency is not expressible in vectors; §14
 states what an implementation must guarantee.
 
