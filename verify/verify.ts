@@ -43,6 +43,34 @@ function jcsValue(value: JsonValue): string {
 }
 const jcs = (obj: unknown): Buffer => Buffer.from(jcsValue(obj as JsonValue), "utf8");
 
+// Seal suites: the NOMOS-SPEC-010 suites (0.3.0) a seal can carry, plus RS256 from NOMOS-SPEC-001 §8.3.
+// ECDSA follows SPEC-010 §4.1 (P1363 r||s of the suite's length, each in [1, n-1], low-S); ML-DSA §4.2
+// (pure, empty context; Node 24.6+). Node's default ECDSA encoding is DER, so P1363 is named explicitly.
+const ECDSA_SUITES: Record<string, [number, bigint, string]> = {
+  ES256: [64, 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n, "sha256"],
+  ES384: [96, 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973n, "sha384"],
+  ES512: [132, BigInt("0x01" + "FF".repeat(32) + "FA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409"), "sha512"],
+};
+const MLDSA_SUITES: Record<string, number> = { "ML-DSA-65": 3309, "ML-DSA-87": 4627 };
+const SEAL_SUITES: Record<string, true> = { Ed25519: true, RS256: true, ES256: true, ES384: true, ES512: true, "ML-DSA-65": true, "ML-DSA-87": true };
+
+function checkSignature(alg: string, key: crypto.KeyObject, sig: Buffer, data: Buffer): boolean {
+  try {
+    if (ECDSA_SUITES[alg]) {
+      const [len, n, hash] = ECDSA_SUITES[alg];
+      if (sig.length !== len) return false;
+      const r = BigInt("0x" + sig.subarray(0, len / 2).toString("hex")), s = BigInt("0x" + sig.subarray(len / 2).toString("hex"));
+      if (r < 1n || r >= n || s < 1n || s > n / 2n) return false;
+      return crypto.verify(hash, data, { key, dsaEncoding: "ieee-p1363" }, sig);
+    }
+    if (MLDSA_SUITES[alg]) return sig.length === MLDSA_SUITES[alg] && crypto.verify(null, data, key, sig);
+    if (alg === "RS256") return crypto.verify("sha256", data, key, sig);
+    return crypto.verify(null, data, key, sig);   // Ed25519
+  } catch {
+    return false;
+  }
+}
+
 function fail(msg: string): never {
   console.error(`\n  [FAIL] ${msg}\n\nResult: INVALID\n`);
   process.exit(1);
@@ -157,13 +185,12 @@ async function verifyArtifact(artifactPath: string, opts: { sealKey: Buffer | nu
   console.log(`  [OK] Payload hash matches: ${computedHash.slice(0, 16)}...`);
 
   // 2. Authenticity
-  if (alg === "Ed25519" || alg === "RS256" || alg === "ES256") {
+  if (alg in SEAL_SUITES) {
     let pem = opts.pubkeyPem;
     if (!pem && opts.url) pem = await fetchPublicKey(opts.url, seal.kid);
     if (!pem) fail("Provide the published key with --pubkey <pem> or --url <host> (fetches /.well-known/nomos-signing-keys).");
     const signed = jcs({ hash: seal.hash, signed_by: seal.signed_by });
-    const hashAlgo = alg === "Ed25519" ? null : "sha256";     // Ed25519 signs raw bytes; RSA/EC pre-hash
-    const valid = crypto.verify(hashAlgo, signed, crypto.createPublicKey(pem as string), Buffer.from(seal.signature, "base64"));
+    const valid = checkSignature(alg, crypto.createPublicKey(pem as string), Buffer.from(seal.signature, "base64"), signed);
     if (!valid) fail("Signature does not verify — forged, wrong key, or the seal was altered.");
     console.log(`  [OK] ${alg} signature verified against the published PUBLIC key (no secret, no server call).`);
   } else if (alg === "HMAC-SHA256") {

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nomosprotocol"
-version = "0.3.0"
+version = "0.4.0"
 description = "NOMOS for Python: the reference verifiers for NOMOS-SPEC-007 (rev. 1.11), -008 and -010, NOMOS-SPEC-014 registrar logs, and accept(), act() and witness() for NOMOS-SPEC-009. Verify an Act, commit it exactly once, carry one, or sign the facts it needs."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
 authors = [{ name = "NOMOS Protocol", email = "hello@nomosprotocol.com" }]
-dependencies = ["cryptography>=43"]   # 43 added deterministic (RFC 6979) ECDSA, which signing relies on
+dependencies = ["cryptography>=48"]   # 43 added deterministic (RFC 6979) ECDSA; 48 brought ML-DSA (FIPS 204) to the standard wheels
 keywords = ["nomos", "computable-authority", "agents", "authorization", "verifier", "ed25519", "es256", "webauthn"]
 classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: Apache Software License", "Operating System :: OS Independent", "Topic :: Security :: Cryptography"]
 

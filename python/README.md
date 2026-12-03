@@ -90,7 +90,7 @@ chain.verify_revocation_list(lst, ROOT, now)          # NOMOS-SPEC-007 rev. 1.10
 
 This package is checked against:
 - every vector of NOMOS-SPEC-007 (1.7.0, rev. 1.11, rev. 1.10 revocation sources), NOMOS-SPEC-008
-  0.7.0 with rev. 0.8.0 (several laws) and rev. 0.9.0 (intake questions), NOMOS-SPEC-010 0.2.0 and
+  0.7.0 with rev. 0.8.0 (several laws) and rev. 0.9.0 (intake questions), NOMOS-SPEC-010 0.3.0 and
   NOMOS-SPEC-016 0.1.0 (budgets: 200 of 200, `budget-vectors/check.py`);
 - the NOMOS-SPEC-009 selection vectors;
 - the NOMOS-SPEC-009 HTTP runner, 17 of 17, with `accept()` behind it

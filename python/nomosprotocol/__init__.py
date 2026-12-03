@@ -34,10 +34,10 @@ from .issuer import issuer, Issuer
 from . import registrar
 from .registrar import verify_registrar_log, fold_registrar_log, load_registrar_world, discover as discover_registrar_log
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 SPECIFICATIONS = {
     "NOMOS-SPEC-001": "2.2.0 + amendments 2.3.0, 2.6.0 (budgets)", "NOMOS-SPEC-007": "rev. 1.11.0",
     "NOMOS-SPEC-008": "0.7.0 + rev. 0.8.0 (several laws), rev. 0.9.0 (intake questions)",
-    "NOMOS-SPEC-009": "0.3.0", "NOMOS-SPEC-010": "0.2.0", "NOMOS-SPEC-014": "0.4.0 (registrar logs)",
+    "NOMOS-SPEC-009": "0.3.0", "NOMOS-SPEC-010": "0.3.0", "NOMOS-SPEC-014": "0.4.0 (registrar logs)",
     "NOMOS-SPEC-016": "0.1.0",
 }

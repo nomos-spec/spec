@@ -2,10 +2,10 @@
 
 verify(suite, public_key_pem, payload, proof) -> (ok, reason)
 
-  suite           "Ed25519" | "ES256" | "WebAuthn-ES256"
+  suite           "Ed25519" | "ES256" | "ES384" | "ES512" | "ML-DSA-65" | "ML-DSA-87" | "WebAuthn-ES256"
   public_key_pem  the signing key, as PEM SubjectPublicKeyInfo
   payload         the exact JCS bytes the calling specification says are signed
-  proof           {"signature": ...} for Ed25519 and ES256;
+  proof           {"signature": ...} for every suite but WebAuthn-ES256;
                   {"authenticator_data", "client_data_json", "signature"} for WebAuthn-ES256
 
 reason is one of the §7 reasons, or None when ok.
@@ -20,11 +20,18 @@ from typing import Any, Dict, Optional, Tuple
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, mldsa
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature, encode_dss_signature
 
-SUITES = ("Ed25519", "ES256", "WebAuthn-ES256")
+SUITES = ("Ed25519", "ES256", "ES384", "ES512", "ML-DSA-65", "ML-DSA-87", "WebAuthn-ES256")
 P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+P384_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973
+P521_N = 0x01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409
+
+# §4.1: suite -> (signature length, group order, hash)
+_ECDSA = {"ES256": (64, P256_N, hashes.SHA256), "ES384": (96, P384_N, hashes.SHA384), "ES512": (132, P521_N, hashes.SHA512)}
+# §4.2: suite -> signature length
+_MLDSA = {"ML-DSA-65": 3309, "ML-DSA-87": 4627}
 
 _B64 = re.compile(r"^[A-Za-z0-9+/]*={0,2}$")
 _B64URL = re.compile(r"^[A-Za-z0-9_-]*$")
@@ -70,6 +77,14 @@ def _pem_der(pem: Any) -> Optional[bytes]:
 ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
 P256_SPKI_PREFIX = bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d03010703420004")
 
+# §3.1, 0.3.0: (key type, SPKI prefix, total DER length)
+_SPKI_FORMS = (
+    ("P-384", bytes.fromhex("3076301006072a8648ce3d020106052b81040022036200") + b"\x04", 120),
+    ("P-521", bytes.fromhex("30819b301006072a8648ce3d020106052b8104002303818600") + b"\x04", 158),
+    ("ML-DSA-65", bytes.fromhex("308207b2300b0609608648016503040312038207a100"), 1974),
+    ("ML-DSA-87", bytes.fromhex("30820a32300b060960864801650304031303820a2100"), 2614),
+)
+
 
 _ED_P = 2**255 - 19
 _ED_D = (-121665 * pow(121666, _ED_P - 2, _ED_P)) % _ED_P
@@ -102,7 +117,7 @@ def ed25519_point_valid(a: bytes) -> bool:
 
 
 def load_key(pem: Any) -> Tuple[Optional[str], Any, Optional[str]]:
-    """Returns (key_type, key, reason). key_type is 'Ed25519' or 'P-256'.
+    """Returns (key_type, key, reason). key_type is one of the key types of §3.1.
 
     Canonical form is checked against the exact bytes of §3.1, never by re-encoding through a
     library, whose output format is not part of the specification.
@@ -117,9 +132,12 @@ def load_key(pem: Any) -> Tuple[Optional[str], Any, Optional[str]]:
     elif len(der) == 91 and der.startswith(P256_SPKI_PREFIX):
         ktype = "P-256"
     else:
-        return None, None, "invalid_key"
+        ktype = next((name for name, prefix, length in _SPKI_FORMS
+                      if len(der) == length and der.startswith(prefix)), None)
+        if ktype is None:
+            return None, None, "invalid_key"
     try:
-        key = serialization.load_der_public_key(der)  # also rejects a P-256 point not on the curve
+        key = serialization.load_der_public_key(der)  # also rejects an EC point not on the curve
     except (ValueError, TypeError):
         return None, None, "invalid_key"
     return ktype, key, None
@@ -130,7 +148,8 @@ def compute_kid(pem: str) -> str:
     return base64.urlsafe_b64encode(hashlib.sha256(der).digest()).decode().rstrip("=")[:16]
 
 
-_SUITES_FOR_TYPE = {"Ed25519": ("Ed25519",), "P-256": ("ES256", "WebAuthn-ES256")}
+_SUITES_FOR_TYPE = {"Ed25519": ("Ed25519",), "P-256": ("ES256", "WebAuthn-ES256"), "P-384": ("ES384",),
+                    "P-521": ("ES512",), "ML-DSA-65": ("ML-DSA-65",), "ML-DSA-87": ("ML-DSA-87",)}
 
 
 # ── verification ─────────────────────────────────────────────────────────────────────────────
@@ -146,8 +165,10 @@ def verify(suite: Any, public_key_pem: Any, payload: bytes, proof: Dict[str, Any
         return False, "bad_encoding"
     if suite == "Ed25519":
         return _verify_ed25519(key, payload, proof.get("signature"))
-    if suite == "ES256":
-        return _verify_es256(key, payload, proof.get("signature"))
+    if suite in _ECDSA:
+        return _verify_ecdsa(suite, key, payload, proof.get("signature"))
+    if suite in _MLDSA:
+        return _verify_mldsa(suite, key, payload, proof.get("signature"))
     return _verify_webauthn(key, payload, proof)
 
 
@@ -162,17 +183,36 @@ def _verify_ed25519(key, payload: bytes, sig_b64: Any):
     return True, None
 
 
-def _verify_es256(key, payload: bytes, sig_b64: Any):
+def _verify_ecdsa(suite: str, key, payload: bytes, sig_b64: Any):
+    """§4.1: P1363 r||s of the suite's length, each in [1, n-1], low-S, over the suite's hash."""
+    length, n, hash_ = _ECDSA[suite]
     sig = b64decode_canonical(sig_b64)
-    if sig is None or len(sig) != 64:
+    if sig is None or len(sig) != length:
         return False, "bad_encoding"
-    r, s = int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big")
-    if not (1 <= r < P256_N and 1 <= s < P256_N):
+    half = length // 2
+    r, s = int.from_bytes(sig[:half], "big"), int.from_bytes(sig[half:], "big")
+    if not (1 <= r < n and 1 <= s < n):
         return False, "bad_encoding"
-    if s > P256_N // 2:
+    if s > n // 2:
         return False, "high_s"
     try:
-        key.verify(encode_dss_signature(r, s), payload, ec.ECDSA(hashes.SHA256()))
+        key.verify(encode_dss_signature(r, s), payload, ec.ECDSA(hash_()))
+    except InvalidSignature:
+        return False, "bad_signature"
+    return True, None
+
+
+def _verify_es256(key, payload: bytes, sig_b64: Any):
+    return _verify_ecdsa("ES256", key, payload, sig_b64)
+
+
+def _verify_mldsa(suite: str, key, payload: bytes, sig_b64: Any):
+    """§4.2: pure ML-DSA (FIPS 204 ML-DSA.Verify) over the payload, empty context."""
+    sig = b64decode_canonical(sig_b64)
+    if sig is None or len(sig) != _MLDSA[suite]:
+        return False, "bad_encoding"
+    try:
+        key.verify(sig, payload)
     except InvalidSignature:
         return False, "bad_signature"
     return True, None
@@ -228,13 +268,39 @@ def sign_ed25519(private_key, payload: bytes) -> str:
 
 
 def sign_es256(private_key, payload: bytes, *, low_s: bool = True) -> str:
-    der = private_key.sign(payload, ec.ECDSA(hashes.SHA256(), deterministic_signing=True))
+    return sign_ecdsa("ES256", private_key, payload, low_s=low_s)
+
+
+def sign_ecdsa(suite: str, private_key, payload: bytes, *, low_s: bool = True) -> str:
+    """P1363 r||s with RFC 6979 nonces (§6). low_s=False makes the high-S twin a verifier must refuse."""
+    length, n, hash_ = _ECDSA[suite]
+    der = private_key.sign(payload, ec.ECDSA(hash_(), deterministic_signing=True))
     r, s = decode_dss_signature(der)
-    if low_s and s > P256_N // 2:
-        s = P256_N - s
-    if not low_s and s <= P256_N // 2:
-        s = P256_N - s  # deliberately high-S, for the vector that must be refused
-    return base64.b64encode(r.to_bytes(32, "big") + s.to_bytes(32, "big")).decode()
+    if low_s and s > n // 2:
+        s = n - s
+    if not low_s and s <= n // 2:
+        s = n - s  # deliberately high-S, for the vector that must be refused
+    half = length // 2
+    return base64.b64encode(r.to_bytes(half, "big") + s.to_bytes(half, "big")).decode()
+
+
+def ec_key_from_seed(seed: bytes, curve: str) -> ec.EllipticCurvePrivateKey:
+    """A P-256, P-384 or P-521 test key derived from a published seed."""
+    n, crv, h = {"P-256": (P256_N, ec.SECP256R1(), hashlib.sha256),
+                 "P-384": (P384_N, ec.SECP384R1(), hashlib.sha384),
+                 "P-521": (P521_N, ec.SECP521R1(), hashlib.sha512)}[curve]
+    return ec.derive_private_key(int.from_bytes(h(seed).digest(), "big") % (n - 1) + 1, crv)
+
+
+def mldsa_key_from_seed(seed: bytes, suite: str):
+    """An ML-DSA test key from FIPS 204 KeyGen on the 32-byte xi = SHA-256(seed)."""
+    cls = {"ML-DSA-65": mldsa.MLDSA65PrivateKey, "ML-DSA-87": mldsa.MLDSA87PrivateKey}[suite]
+    return cls.from_seed_bytes(hashlib.sha256(seed).digest())
+
+
+def sign_mldsa(private_key, payload: bytes) -> str:
+    """Pure ML-DSA, empty context (§6). Hedged: two calls give different, equally valid signatures."""
+    return base64.b64encode(private_key.sign(payload)).decode()
 
 
 def webauthn_assert(private_key, payload: bytes, *, rp_id: str = "approve.example",

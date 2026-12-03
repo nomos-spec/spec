@@ -7,6 +7,19 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-010 0.3.0; RFC-0002 Dual signatures (proposed)] — 2026-12-03
+
+### Added
+- **[NOMOS-SPEC-010](spec/NOMOS-SPEC-010.md) 0.3.0:** four signature suites. `ES384` and `ES512` (ECDSA on P-384 and P-521, low-S, P1363), for institutions whose rules require stronger curves than P-256 and Ed25519. `ML-DSA-65` and `ML-DSA-87` (NIST FIPS 204, pure ML-DSA, empty context, RFC 9881 key encoding), so that long-lived objects need not rest only on elliptic curves, which a quantum computer would break. `ES256`, `Ed25519` and `WebAuthn-ES256` are unchanged; each object's specification decides when it accepts the new suites. 71 vectors in `suite-vectors/vectors-0.3.0.json` (every 0.2.0 case, `key_p384` now `suite_key_mismatch`, and 41 new), passed by the Python reference and the independent Node verifier; the 0.2.0 file is unchanged for 0.2.0 verifiers. CI runs Node 24 (ML-DSA in `node:crypto`).
+- **Python reference `nomosprotocol` 0.4.0:** NOMOS-SPEC-010 0.3.0 suites; requires `cryptography` 48 or later.
+
+### Fixed
+- **`verify/verify.ts` rejected every genuine `ES256` seal:** it verified with Node's default DER encoding, while SPEC-010 signatures are P1363. It now applies SPEC-010 §4 for every ECDSA suite and also verifies `ES384`, `ES512`, `ML-DSA-65` and `ML-DSA-87` seals.
+- **`verify/verify.py` crashed on any `ES256` or `RS256` seal** (`TypeError`: no signature algorithm was passed). It now verifies each seal suite by its own rules.
+- **[RFC-0002](proposals/RFC-0002-dual-signatures.md) Dual signatures (Proposed):** a key may be dual, an elliptic-curve key and an ML-DSA key held together, so that the objects it signs carry both signatures and are accepted only if both verify. Roots, intermediates, sealing keys and revocation signers under a dual root are dual, with `ML-DSA-87`; passkey consents stay classical until post-quantum passkeys exist. Whether a key is dual is fixed by its signed certificate or pinned root, so removing the ML-DSA signature invalidates an object rather than downgrading it.
+
+---
+
 ## [Python reference 0.3.0] — 2026-11-29
 
 ### Added
