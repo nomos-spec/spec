@@ -1,7 +1,7 @@
 # NOMOS-SPEC-006: Artifact Revocation
 
 **Status:** Active  
-**Version:** 1.6.0  
+**Version:** 1.7.0  
 **Extends:** NOMOS-SPEC-001 v2.1.0, NOMOS-SPEC-004 v1.4.0  
 **Published:** 2026-08-25  
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
@@ -71,8 +71,11 @@ specific sealed artifact version should no longer be relied upon (§3).
 **Revocation list** — a signed, dated aggregation of revocation statements,
 published for bulk and offline checking (§4).
 
-**Issuer key** — the Ed25519 key that produced the `seal` on the artifact
-version being revoked, identified by `kid` per NOMOS-SPEC-001 §8.4.
+**Issuer key** — the key that produced the `seal` on the artifact version
+being revoked, identified by `kid` per NOMOS-SPEC-001 §8.4: an `Ed25519`, `ES256`,
+`ES384` or `ES512` key, or a dual key (NOMOS-SPEC-007 rev. 1.12.0 §3.0). When an
+institution seals with its own key, the institution's key is the issuer key, and
+only it can revoke (§3.5).
 
 This document does not use the field name `revoked_at`. NOMOS-SPEC-004 §2.3
 already defines `revoked_at` as an **unsigned** annotation added to an
@@ -142,9 +145,10 @@ SHOULD also be published in the issuer's revocation list (§4).
 | `artifact_version` | string | REQUIRED | The exact version being revoked. Revocation is per-version; revoking `1.2.0` says nothing about `1.3.0`. |
 | `artifact_hash` | string | REQUIRED | MUST equal the `seal.hash` of the version named above (binding check, §3.4). |
 | `reason` | string | REQUIRED | Free-text, human-readable. This document does not mandate a closed enum; a deployment that needs machine-routed reasons MAY adopt its own controlled vocabulary as a documented convention, the same latitude NOMOS-SPEC-004 §2.2's `statement` field takes. |
-| `algorithm` | string | REQUIRED | `"Ed25519"` in this version. |
+| `algorithm` | string | REQUIRED | The issuer key's classical suite: `Ed25519`, `ES256`, `ES384` or `ES512` (NOMOS-SPEC-010 0.3.0). It MUST be the suite of the seal being revoked. |
 | `kid` | string | REQUIRED | The key id of the **issuer** key that sealed the artifact being revoked, resolvable at `/.well-known/nomos-signing-keys` per NOMOS-SPEC-001 §8.4. |
-| `signature` | string | REQUIRED | base64 Ed25519 signature over the canonical payload (§3.3). |
+| `signature` | string | REQUIRED | base64 signature over the canonical payload (§3.3), under suite `algorithm` and NOMOS-SPEC-010's rules for it. |
+| `pq_algorithm`, `pq_signature` | string | When the issuer key is dual | `ML-DSA-87`, and the issuer key's ML-DSA signature over the same payload (§3.3a). |
 | `issued_at` | string (ISO 8601 UTC) | REQUIRED | When the statement was signed. Part of the signed payload — see §1's note on why this is not called `revoked_at`. |
 
 ### 3.3 Signed payload (normative)
@@ -161,7 +165,7 @@ equals that version's `seal.hash`. A verifier MUST check both:
 
 1. `statement.artifact_hash == artifact.seal.hash` for the version being
    checked (binding).
-2. The Ed25519 signature verifies against the public key resolved by
+2. The signature verifies, under suite `algorithm`, against the public key resolved by
    `statement.kid` (authenticity).
 
 An unbound statement (right `artifact_id`, wrong `artifact_hash`) MUST be
@@ -169,6 +173,16 @@ treated as not applicable to the version being verified, not as a revocation of
 it. This is the same defense NOMOS-SPEC-004 §2.4 requires for attestations, for
 the same replay reason: without it, a statement genuinely revoking version
 `1.2.0` could be misapplied to `1.3.0`.
+
+### 3.3a A dual issuer key (normative)
+
+When the seal being revoked is a dual seal (NOMOS-SPEC-001 amendment 2.7.0 §8.3a),
+the statement MUST carry `pq_algorithm: "ML-DSA-87"` and `pq_signature` over the same
+payload, signed by the issuer key's ML-DSA half, and a verifier MUST verify both. A
+statement missing `pq_signature` is not a valid revocation. A revocation of a dual seal
+therefore needs both of the keys that made it, just as forging the seal would. A
+statement against a classical seal that carries `pq_signature` or `pq_algorithm` is not
+a valid revocation either.
 
 ### 3.5 Only the issuer may revoke
 
@@ -211,7 +225,8 @@ sibling to the signing-keys endpoint defined in NOMOS-SPEC-001 §8.4.
   "algorithm":    "Ed25519",
   "kid":          "…",
   "statements":   [ /* zero or more revocation statement objects, §3.2, verbatim */ ],
-  "signature":    "…"   // base64 Ed25519 over JCS({ generated_at, statements })
+  "signature":    "…"   // base64, suite `algorithm`, over JCS({ generated_at, statements })
+  // a dual list key adds "pq_algorithm": "ML-DSA-87" and "pq_signature" over the same payload
 }
 ```
 
@@ -500,3 +515,13 @@ $ node verify-nomos.mjs khda_teacher_licensing_v1.2.0.nomos --pubkey issuer.pem
 
 VALID (seal only — revocation unchecked)
 ```
+
+---
+
+## Changelog
+
+- **1.7.0** — Revocation for every seal suite: an `ES256`, `ES384` or `ES512` seal, as an institution's
+  KMS key makes, is revoked by that same key under its own suite. Until now only `Ed25519` seals
+  could be revoked. A dual seal is revoked by a statement that both halves of the dual key sign
+  (§3.3a); a list signed by a dual key carries both signatures. Statements and lists from 1.6.0
+  verify unchanged.

@@ -40,10 +40,10 @@ Every specification is in [`spec/`](spec/), whatever its status. Each file state
 | [003](spec/NOMOS-SPEC-003.md) | Temporal Validity and Staleness Signalling, deterministic replay | Active | 1.3.1 | |
 | [004](spec/NOMOS-SPEC-004.md) | Composable Artifacts (`extends`) and Third-Party Attestations | Active | 1.4.0 | |
 | [005](spec/NOMOS-SPEC-005.md) | Public Query Extension: keyless queries, permanent transcripts, signed statements | Draft | 1.6.0 | [`query-statement-vectors/`](query-statement-vectors/) (7) |
-| [006](spec/NOMOS-SPEC-006.md) | Artifact Revocation: detached issuer-signed statements, signed revocation list, `max_age` | Active | 1.6.0 | |
+| [006](spec/NOMOS-SPEC-006.md) | Artifact Revocation: detached issuer-signed statements, signed revocation list, `max_age` | Active | 1.7.0 | |
 | [007](spec/NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates: recognizing an issuer with no prior relationship and no call home | Draft | 1.7.0 | [`chain-of-trust-vectors/`](chain-of-trust-vectors/) (14 + 41 + 22, 349 mutants) |
 | [008](spec/NOMOS-SPEC-008.md) | Act Binding: one exact action bound to sealed rules, signed testimony and human consents | Draft | 0.7.0 | [`act-vectors/`](act-vectors/) (46, 1,804 mutants) |
-| [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.3.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
+| [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.4.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
 | [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `ES384`, `ES512`, `ML-DSA-65`, `ML-DSA-87`, `WebAuthn-ES256`; canonical keys | Draft | 0.3.0 | [`suite-vectors/`](suite-vectors/) (71) |
 | [011](spec/NOMOS-SPEC-011.md) | Tool Bindings: which tool argument is which fact a policy reads | Draft | 0.1.0 | [`binding-vectors/`](binding-vectors/) (31 parse cases, 19 calls) |
 | [012](spec/NOMOS-SPEC-012.md) | Enforcement Points: what a gateway or agent hook must do before a tool call runs | Draft | 0.1.0 | |
@@ -61,12 +61,15 @@ Proposed amendments and revisions awaiting promotion are in [`spec/drafts/`](spe
 | [SPEC-001 amendment 2.4.0](spec/drafts/NOMOS-SPEC-001-amendment-2.4.0.md) | 001 | Comparisons between two fields |
 | [SPEC-001 amendment 2.5.0](spec/drafts/NOMOS-SPEC-001-amendment-2.5.0.md) | 001 | Derived values: a law's classifications decide the rules that read them, by legal relation (overrides, closed definitions); three-valued `not` |
 | [SPEC-001 amendment 2.6.0](spec/drafts/NOMOS-SPEC-001-amendment-2.6.0.md) | 001 | `governance.budgets`: limits across executions are budgets (SPEC-016), enforced where executions are committed; a constraint is a condition over one execution |
+| [SPEC-001 amendment 2.7.0](spec/drafts/NOMOS-SPEC-001-amendment-2.7.0.md) | 001 | Seal suites named (`ES256`, `ES384`, `ES512` checked under SPEC-010), and dual seals: an elliptic-curve and an ML-DSA-87 signature, both required (RFC-0002) |
 | [SPEC-008 rev. 0.8.0](spec/drafts/NOMOS-SPEC-008-rev-0.8.0.md) | 008 | An Act under several laws: `further_authorities`, per-law evaluation and consents, and what a relying party does under a SPEC-014 resolution |
 | [SPEC-008 rev. 0.9.0](spec/drafts/NOMOS-SPEC-008-rev-0.9.0.md) | 008 | Intake questions in an Act: `data_contract.gates` defined, answered through a declared channel; a "no" settles the facts it covers; `open_gates` names what to answer |
+| [SPEC-008 rev. 0.10.0](spec/drafts/NOMOS-SPEC-008-rev-0.10.0.md) | 008 | Acts signed by dual keys: the seal, in-force statements, testimony and consents carry both signatures when their signer is dual; `ES384`, `ES512` (RFC-0002) |
 | [SPEC-007 rev. 1.8.0](spec/drafts/NOMOS-SPEC-007-rev-1.8.0.md) | 007 | Statement keys (witness `claim`, approver `consent` scopes) and target-first chain resolution |
 | [SPEC-007 rev. 1.9.0](spec/drafts/NOMOS-SPEC-007-rev-1.9.0.md) | 007 | Scope-aware path selection, normative check order, `suite` and `approver` dimensions, ES256 |
 | [SPEC-007 rev. 1.10.0](spec/drafts/NOMOS-SPEC-007-rev-1.10.0.md) | 007 | Revocation a relying party can check: ES256 and certificate revocations, statements count only from a parent the root reaches, self-checkable lists, fail closed on stale knowledge |
 | [SPEC-007 rev. 1.11.0](spec/drafts/NOMOS-SPEC-007-rev-1.11.0.md) | 007 | Statement authority comes from the root: a sealing key cannot certify witnesses or approvers; ties in candidate order break on the signature |
+| [SPEC-007 rev. 1.12.0](spec/drafts/NOMOS-SPEC-007-rev-1.12.0.md) | 007 | Dual keys: an elliptic-curve and an ML-DSA key held together; dual roots and certificates, revocation by either key id; under a dual root every key that certifies, seals or revokes is dual with ML-DSA-87 (RFC-0002) |
 
 Each draft names the specification it amends, and SPEC-008 names the ones it builds on in its header. The rendered specifications are also at [nomosprotocol.com/spec](https://nomosprotocol.com/spec).
 

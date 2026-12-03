@@ -76,6 +76,15 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
+// NOMOS-SPEC-001 amendment 2.7.0 §8.4: a dual key's entry also carries its ML-DSA key.
+async function fetchKeyEntry(baseUrl: string, kid?: string): Promise<{ public_key_pem: string; pq_public_key_pem?: string } | null> {
+  const r = await fetch(baseUrl.replace(/\/$/, "") + "/.well-known/nomos-signing-keys");
+  const { keys } = (await r.json()) as { keys: Array<{ kid: string; public_key_pem: string; pq_public_key_pem?: string }> };
+  return keys?.find((k) => k.kid === kid) ?? null;
+}
+
+const kidOf = (pem: string) => crypto.createHash("sha256").update(crypto.createPublicKey(pem).export({ type: "spki", format: "der" })).digest("base64url").slice(0, 16);
+
 async function fetchPublicKey(baseUrl: string, kid?: string): Promise<string | null> {
   const r = await fetch(baseUrl.replace(/\/$/, "") + "/.well-known/nomos-signing-keys");
   const { keys } = (await r.json()) as { keys: Array<{ kid: string; public_key_pem: string }> };
@@ -161,7 +170,7 @@ async function checkRevocation(seal: { hash: string }, revocationsPath: string |
   return "clean";
 }
 
-async function verifyArtifact(artifactPath: string, opts: { sealKey: Buffer | null; pubkeyPem: string | null; url: string | null; revocations: string | null }): Promise<void> {
+async function verifyArtifact(artifactPath: string, opts: { sealKey: Buffer | null; pubkeyPem: string | null; pqPubkeyPem: string | null; url: string | null; revocations: string | null }): Promise<void> {
   const artifact: any = JSON.parse(fs.readFileSync(artifactPath, "utf8"));
   const seal = artifact.seal;
   const meta = artifact.meta ?? {};
@@ -193,6 +202,20 @@ async function verifyArtifact(artifactPath: string, opts: { sealKey: Buffer | nu
     const valid = checkSignature(alg, crypto.createPublicKey(pem as string), Buffer.from(seal.signature, "base64"), signed);
     if (!valid) fail("Signature does not verify — forged, wrong key, or the seal was altered.");
     console.log(`  [OK] ${alg} signature verified against the published PUBLIC key (no secret, no server call).`);
+    // NOMOS-SPEC-001 amendment 2.7.0 §8.3a: a dual sealing key's seal must carry its ML-DSA-87 signature
+    let pqPem = opts.pqPubkeyPem;
+    if (!pqPem && opts.url) pqPem = (await fetchKeyEntry(opts.url, seal.kid))?.pq_public_key_pem ?? null;
+    const hasPq = ["pq_kid", "pq_signature_algorithm", "pq_signature"].some((f) => f in seal);
+    if (pqPem) {
+      if (!seal.pq_signature || !seal.pq_signature_algorithm || !seal.pq_kid) fail("The sealing key is dual, but the seal has no ML-DSA signature (dual_signature_required).");
+      if (seal.pq_signature_algorithm !== "ML-DSA-87") fail("A dual seal's ML-DSA signature must be ML-DSA-87 (pq_level).");
+      if (seal.pq_kid !== kidOf(pqPem)) fail("The seal's pq_kid is not the ML-DSA key's id.");
+      if (!checkSignature("ML-DSA-87", crypto.createPublicKey(pqPem), Buffer.from(seal.pq_signature, "base64"), signed))
+        fail("The ML-DSA signature does not verify — forged, wrong key, or the seal was altered.");
+      console.log("  [OK] ML-DSA-87 signature verified: the seal does not rest on elliptic curves alone.");
+    } else if (hasPq) {
+      fail("The seal carries an ML-DSA signature, but no ML-DSA key was given: pass --pq-pubkey <pem>, or --url to fetch the published dual key.");
+    }
   } else if (alg === "HMAC-SHA256") {
     if (!opts.sealKey) {
       console.log("  [SKIP] HMAC (symmetric) seal — needs the shared secret; not third-party verifiable. Pass --key, or re-seal with Ed25519.");
@@ -222,11 +245,12 @@ async function verifyArtifact(artifactPath: string, opts: { sealKey: Buffer | nu
 
 // ── CLI ──
 const args = process.argv.slice(2);
-if (!args.length) { console.error("Usage: verify.ts <artifact.nomos> [--url <host> | --pubkey <pem> | --key <hex>] [--revocations <file>]"); process.exit(1); }
+if (!args.length) { console.error("Usage: verify.ts <artifact.nomos> [--url <host> | --pubkey <pem> [--pq-pubkey <pem>] | --key <hex>] [--revocations <file>]"); process.exit(1); }
 const artifactPath = path.resolve(args[0]);
-let pubkeyPem: string | null = null, url: string | null = null, rawKey: string | undefined, revocations: string | null = null;
+let pubkeyPem: string | null = null, pqPubkeyPem: string | null = null, url: string | null = null, rawKey: string | undefined, revocations: string | null = null;
 for (let i = 1; i < args.length; i++) {
   if (args[i] === "--pubkey" && args[i + 1]) { pubkeyPem = fs.readFileSync(args[++i], "utf8"); }
+  else if (args[i] === "--pq-pubkey" && args[i + 1]) { pqPubkeyPem = fs.readFileSync(args[++i], "utf8"); }
   else if (args[i] === "--url" && args[i + 1]) { url = args[++i]; }
   else if (args[i] === "--key" && args[i + 1]) { rawKey = args[++i]; }
   else if (args[i] === "--key-env" && args[i + 1]) { rawKey = process.env[args[++i]]; }
@@ -236,4 +260,4 @@ rawKey = rawKey ?? process.env["NOMOS_SEAL_KEY"];
 let sealKey: Buffer | null = null;
 if (rawKey) { try { sealKey = Buffer.from(rawKey.trim(), "hex"); if (!sealKey.length) throw new Error(); } catch { sealKey = Buffer.from(rawKey, "utf8"); } }
 
-verifyArtifact(artifactPath, { sealKey, pubkeyPem, url, revocations }).catch((e) => fail(String(e?.message ?? e)));
+verifyArtifact(artifactPath, { sealKey, pubkeyPem, pqPubkeyPem, url, revocations }).catch((e) => fail(String(e?.message ?? e)));

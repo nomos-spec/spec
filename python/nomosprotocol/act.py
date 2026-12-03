@@ -60,8 +60,8 @@ def type_ok(value: Any, spec: dict) -> bool:
 
 
 # §6.3 (0.6.0): the suites each statement may be signed under (NOMOS-SPEC-010)
-TESTIMONY_SUITES = ("Ed25519", "ES256")          # testimony and in-force statements
-CONSENT_SUITES = ("Ed25519", "ES256", "WebAuthn-ES256")
+TESTIMONY_SUITES = ("Ed25519", "ES256", "ES384", "ES512")          # testimony and in-force statements (rev. 0.10.0 §1)
+CONSENT_SUITES = ("Ed25519", "ES256", "ES384", "ES512", "WebAuthn-ES256")
 CURRENCY_POLICIES = ("record", "record_or_statement")
 WEBAUTHN_FIELDS = ("authenticator_data", "client_data_json", "signature")
 
@@ -405,7 +405,7 @@ def verify_act(act: Any, *, relying_party_id: str, root_pem: str, now: datetime,
     meta = art.get("meta", {})
     r = chain.resolve(seal["kid"], pool, root_pem, now, chain.for_artifact(meta, seal["signature_algorithm"]), revoked_kids, revoked_certs)
     if r["decision"] != "RESOLVED": return r
-    failure = chain.seal_failure(art, r["key"])
+    failure = chain.seal_failure(art, r)   # rev. 0.10.0 §2: the resolution says whether the key is dual
     if failure: return failure
     # 5a. the authority in force at `now` (§5.4): genuine is not enough, it must also be current.
     #     A superseded version stays valid for verifying past decisions; it cannot authorize new ones.
@@ -432,6 +432,8 @@ def verify_act(act: Any, *, relying_party_id: str, root_pem: str, now: datetime,
         if st["kid"] != seal["kid"] or not chain.suite_permitted(r["effective"], st["algorithm"]) \
                 or not statement_sig(r["key"], st, in_force_payload(st))[0]:
             return unverified("bad_signature")
+        dual = chain.dual_failure(r, st, jcs(in_force_payload(st)), strong=True)   # rev. 0.10.0 §2
+        if dual: return unverified(dual)
         try:
             sa, su = ts(st["as_of"]), ts(st["valid_until"])
         except (ValueError, TypeError):
@@ -458,6 +460,8 @@ def verify_act(act: Any, *, relying_party_id: str, root_pem: str, now: datetime,
             return statement_failure(w, "TESTIMONY_INVALID", "TESTIMONY_OUT_OF_SCOPE", claim=t["claim"])
         ok, why = statement_sig(w["key"], t, testimony_payload(t))
         if not ok: return {"decision": "TESTIMONY_INVALID", "claim": t["claim"], "reason_code": why}
+        why = chain.dual_failure(w, t, jcs(testimony_payload(t)), strong=False)   # rev. 0.10.0 §2
+        if why: return {"decision": "TESTIMONY_INVALID", "claim": t["claim"], "reason_code": why}
         try:
             fresh = ts(t["as_of"]) <= now <= ts(t["valid_until"])
         except (ValueError, TypeError, AttributeError):
@@ -526,6 +530,8 @@ def verify_act(act: Any, *, relying_party_id: str, root_pem: str, now: datetime,
         if len({e["approver"] for e in k["admitted"]}) > 1: return {"decision": "CONSENT_INVALID", "reason_code": "approver_ambiguous"}
         ok, why = statement_sig(k["key"], c, consent_payload(c))
         if not ok: return {"decision": "CONSENT_INVALID", "reason_code": why}
+        why = chain.dual_failure(k, c, jcs(consent_payload(c)), strong=False)   # rev. 0.10.0 §2
+        if why: return {"decision": "CONSENT_INVALID", "reason_code": why}
         if c["binding_digest"] != digest: return {"decision": "CONSENT_INVALID", "reason_code": "binding_mismatch"}
         if c["decision"] == "approve" and c["role"] == role: approvers.add(k["effective"]["approver"])
     # §4.4: n consents means n distinct people, never n keys
@@ -543,7 +549,7 @@ def _check_authority(entry: dict, pool: list, root_pem: str, now: datetime, curr
     art = entry["artifact"]; seal = art["seal"]; meta = art.get("meta", {}); art_id = meta.get("artifact_id")
     r = chain.resolve(seal["kid"], pool, root_pem, now, chain.for_artifact(meta, seal["signature_algorithm"]), revoked_kids, revoked_certs)
     if r["decision"] != "RESOLVED": return {**r, "artifact_id": art_id}, None
-    failure = chain.seal_failure(art, r["key"])
+    failure = chain.seal_failure(art, r)   # rev. 0.10.0 §2: the resolution says whether the key is dual
     if failure: return {**failure, "artifact_id": art_id}, None
     if seal["hash"] in revoked_artifacts: return {"decision": "ARTIFACT_REVOKED", "artifact_id": art_id}, None
     def unverified(reason): return {"decision": "VERSION_UNVERIFIED", "artifact_id": art_id, "reason_code": reason}, None
@@ -564,6 +570,8 @@ def _check_authority(entry: dict, pool: list, root_pem: str, now: datetime, curr
         if st["kid"] != seal["kid"] or not chain.suite_permitted(r["effective"], st["algorithm"]) \
                 or not statement_sig(r["key"], st, in_force_payload(st))[0]:
             return unverified("bad_signature")
+        dual = chain.dual_failure(r, st, jcs(in_force_payload(st)), strong=True)   # rev. 0.10.0 §2
+        if dual: return unverified(dual)
         try:
             sa, su = ts(st["as_of"]), ts(st["valid_until"])
         except (ValueError, TypeError):
@@ -654,14 +662,16 @@ def verify_act_multi(act: Any, *, relying_party_id: str, root_pem: str, now: dat
                 or t.get("algorithm") not in TESTIMONY_SUITES:
             return {"decision": "MALFORMED", "reason_code": "bad_testimony"}
         if only_ignored(t["claim"]): continue
-        key_pem = None
+        key_pem, resolved = None, None
         for l in (declaring(t["claim"]) or laws[:1]):
             w = resolve_statement_key("claim", t["claim"], t, pool, root_pem, now, l["meta"], revoked_kids, revoked_certs)
             if w["decision"] != "RESOLVED":
                 return {**statement_failure(w, "TESTIMONY_INVALID", "TESTIMONY_OUT_OF_SCOPE", claim=t["claim"]), "artifact_id": l["artifact_id"]}
-            key_pem = w["key"]
+            key_pem, resolved = w["key"], w
         ok, why = statement_sig(key_pem, t, testimony_payload(t))
         if not ok: return {"decision": "TESTIMONY_INVALID", "claim": t["claim"], "reason_code": why}
+        why = chain.dual_failure(resolved, t, jcs(testimony_payload(t)), strong=False)   # rev. 0.10.0 §2
+        if why: return {"decision": "TESTIMONY_INVALID", "claim": t["claim"], "reason_code": why}
         try:
             fresh = ts(t["as_of"]) <= now <= ts(t["valid_until"])
         except (ValueError, TypeError, AttributeError):
@@ -729,6 +739,8 @@ def verify_act_multi(act: Any, *, relying_party_id: str, root_pem: str, now: dat
             if len({e["approver"] for e in k["admitted"]}) > 1: return {"decision": "CONSENT_INVALID", "reason_code": "approver_ambiguous"}
             ok, why = statement_sig(k["key"], c, consent_payload(c))
             if not ok: return {"decision": "CONSENT_INVALID", "reason_code": why}
+            why = chain.dual_failure(k, c, jcs(consent_payload(c)), strong=False)   # rev. 0.10.0 §2
+            if why: return {"decision": "CONSENT_INVALID", "reason_code": why}
             if c["binding_digest"] != digest: return {"decision": "CONSENT_INVALID", "reason_code": "binding_mismatch"}
             e = esc_of.get(l["artifact_id"])
             if e and c["decision"] == "approve" and c["role"] == e.get("role_required"): approvers[l["artifact_id"]].add(k["effective"]["approver"])

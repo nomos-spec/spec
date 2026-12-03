@@ -1,8 +1,8 @@
 # NOMOS-SPEC-009: Discovery and Submission
 
 **Status:** Draft
-**Version:** 0.3.0
-**Revised:** 2026-11-29 (0.3.0: budgets, NOMOS-SPEC-016; see the changelog)
+**Version:** 0.4.0
+**Revised:** 2026-12-03 (0.4.0: dual signatures, RFC-0002; see the changelog)
 **Extends:** NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-007 rev. 1.9.0, NOMOS-SPEC-010 0.2.0
 **Proposed:** 2026-10-26
 **Implements:** RFC-0001 change 8
@@ -67,7 +67,7 @@ A **document** is a JSON object served over HTTPS at a well-known path on its ow
   "version":            "1",
   "relying_party_id":   "acme-bank:core-ledger",        // the Act's `relying_party` (SPEC-008 §5.3)
   "act_endpoint":       "https://ledger.acme.example/nomos/acts",
-  "roots": [ { "kid": "…", "public_key_pem": "…" } ],   // the roots it pins (SPEC-007)
+  "roots": [ { "kid": "…", "public_key_pem": "…" } ],   // the roots it pins (SPEC-007); a dual root adds "pq_public_key_pem"
   "authorities": [
     {
       "artifact_id":        "acme-purchasing",
@@ -86,12 +86,22 @@ A **document** is a JSON object served over HTTPS at a well-known path on its ow
   "max_window_seconds": 900,                             // SPEC-008 §5.1, its own maximum
   "max_act_bytes":      1048576,
   "consent_suites":     ["Ed25519", "ES256", "WebAuthn-ES256"],
+  "signature_suites":   ["Ed25519", "ES256", "ES384", "ES512", "ML-DSA-65", "ML-DSA-87", "WebAuthn-ES256"],
+  "dual_signatures":    true,                            // OPTIONAL: it verifies dual keys (NOMOS-SPEC-007 rev. 1.12.0)
   "valid_until":        "2026-11-02T00:00:00.000Z"
 }
 ```
 
 `relying_party_id`, `act_endpoint`, `roots`, `authorities` and `max_window_seconds` are REQUIRED.
 `budgets`, when present, MUST NOT carry a limit or any ledger state (NOMOS-SPEC-016 §12).
+
+`signature_suites` (OPTIONAL) lists the NOMOS-SPEC-010 suites the relying party verifies. When it is
+absent, a carrier assumes `Ed25519`, `ES256` and `WebAuthn-ES256`. `dual_signatures: true` says the
+relying party implements NOMOS-SPEC-007 rev. 1.12.0 and NOMOS-SPEC-008 rev. 0.10.0. A carrier MUST
+NOT present an Act carrying a dual signature, a certificate by a dual parent, or a `suite` scope term
+naming an unlisted suite, to a relying party that does not advertise them: it would be refused. A
+`roots` entry with `pq_public_key_pem` is a dual root (NOMOS-SPEC-007 rev. 1.12.0 §4.1); a relying
+party that pins one MUST advertise `dual_signatures: true`.
 `act_endpoint` MUST be an `https` URL, except on a loopback host during development.
 
 ### 3.2 Issuer — `/.well-known/nomos-issuer`
@@ -328,6 +338,9 @@ Act needs. Planning is advisory: only the relying party's verdict commits.
 
 ## Changelog
 
+- **0.4.0 (Draft)** — Dual signatures (RFC-0002). The relying-party document gains `signature_suites`
+  and `dual_signatures`, and a `roots` entry may carry `pq_public_key_pem` (a dual root). Carriers
+  present dual material only to relying parties that advertise it. 0.3.0 documents remain valid.
 - **0.3.0 (Draft)** — Budgets (NOMOS-SPEC-016). §6.2 gains `BUDGET_EXHAUSTED` (409): authorized
   by the rules, refused by a hard budget with no room now, nonce unrecorded, the same Act may be
   resubmitted (§6.3). `NOT_ACCEPTED` also covers an act a budget cannot count. The relying-party

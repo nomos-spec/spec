@@ -7,6 +7,38 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Dual signatures: SPEC-007 rev. 1.12.0, SPEC-008 rev. 0.10.0, SPEC-001 amendment 2.7.0, SPEC-006 1.7.0, SPEC-009 0.4.0; RFC-0002 accepted] — 2026-12-03
+
+### Added
+- **[RFC-0002](proposals/RFC-0002-dual-signatures.md) accepted.** A key may be dual: an elliptic-curve key and an ML-DSA key held together. Everything it signs carries both signatures, and is accepted only if both verify. Whether a key is dual is fixed by the pinned root or by a certificate its parent signed with both keys, so a missing ML-DSA signature makes an object invalid, never classical. A dual key is always a new key, so nothing signed earlier changes.
+- **[NOMOS-SPEC-007 rev. 1.12.0](spec/drafts/NOMOS-SPEC-007-rev-1.12.0.md):**
+  - dual roots and dual certificates (`child_pq_public_key_pem` signed into the payload, `pq_algorithm`, `pq_signature`);
+  - under a dual root, every key that certifies, seals or revokes is dual, with ML-DSA-87;
+  - revocation by either key id;
+  - staples, statements and lists by a dual key carry both signatures;
+  - `ES384` and `ES512` admitted;
+  - six reason codes.
+  
+  62 vectors in `chain-of-trust-vectors/vectors-1.12.json`: every rev. 1.11 case and 21 dual cases.
+- **[NOMOS-SPEC-008 rev. 0.10.0](spec/drafts/NOMOS-SPEC-008-rev-0.10.0.md):** the seal, in-force statements, testimony and consents of an Act carry both signatures when their signer is dual. Passkey consents stay `WebAuthn-ES256`. 13 vectors in `act-vectors/dual-vectors.json`.
+- **[NOMOS-SPEC-001 amendment 2.7.0](spec/drafts/NOMOS-SPEC-001-amendment-2.7.0.md):** names every seal suite. An ECDSA seal is checked under NOMOS-SPEC-010 (P1363, low-S). Adds dual seals and published dual keys.
+- **[NOMOS-SPEC-006](spec/NOMOS-SPEC-006.md) 1.7.0:** every seal suite can be revoked, by the key that made the seal. Until now only `Ed25519` seals could be. A dual seal is revoked by a statement both halves sign.
+- **[NOMOS-SPEC-009](spec/NOMOS-SPEC-009.md) 0.4.0:** `signature_suites`, `dual_signatures` and dual `roots` in the relying-party document.
+- **Python reference `nomosprotocol` 0.5.0:**
+  - verifies and produces dual keys (`dual_signer`, `certify_signer`, dual seals, statements and revocations);
+  - signs `ES384`, `ES512` and ML-DSA.
+
+- **`verify/verify.ts` and `verify/verify.py`:** a seal by a published dual key must carry its ML-DSA-87 signature, and both verify (`--pq-pubkey`, or fetched with `--url`). A seal carrying an ML-DSA signature with no ML-DSA key given is refused.
+
+### Unchanged
+- Every existing vector file:
+  - `vectors-1.11.json`;
+  - `vectors.json`, `multi-authority-vectors.json` and `gate-vectors.json`;
+  - the revocation vectors.
+- A chain or Act with no dual key verifies exactly as before.
+
+---
+
 ## [NOMOS-SPEC-010 0.3.0; RFC-0002 Dual signatures (proposed)] — 2026-12-03
 
 ### Added

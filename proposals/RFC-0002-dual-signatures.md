@@ -1,6 +1,6 @@
 # RFC-0002: Dual signatures
 
-**Status:** Proposed
+**Status:** Accepted, 2026-12-03. Specified by NOMOS-SPEC-007 rev. 1.12.0, NOMOS-SPEC-008 rev. 0.10.0, NOMOS-SPEC-001 amendment 2.7.0, NOMOS-SPEC-006 1.7.0 and NOMOS-SPEC-009 0.4.0
 **Proposed:** 2026-12-03
 **Authors:** NOMOS Protocol Working Group
 **Affects:** NOMOS-SPEC-001 (seals and published keys), NOMOS-SPEC-006 (artifact revocation), NOMOS-SPEC-007 (certificates, roots, key revocation, freshness staples), NOMOS-SPEC-008 (in-force statements, testimony, consents), NOMOS-SPEC-009 (discovery), NOMOS-SPEC-010 0.3.0 (suites)
@@ -175,8 +175,8 @@ carries both signatures, by §5.
 The following objects gain `pq_algorithm` and `pq_signature`, next to their existing `algorithm`
 and `signature`:
 
-- a seal (NOMOS-SPEC-001 §8.3), which gains `pq_kid`, `pq_algorithm` and `pq_signature` beside its
-  existing `kid`, `signature_algorithm` and `signature`;
+- a seal (NOMOS-SPEC-001 §8.3), which gains `pq_kid`, `pq_signature_algorithm` and `pq_signature`
+  beside its existing `kid`, `signature_algorithm` and `signature`;
 - an artifact revocation (NOMOS-SPEC-006);
 - a key revocation statement or list, and a freshness staple (NOMOS-SPEC-007);
 - an in-force statement, testimony and a non-WebAuthn consent (NOMOS-SPEC-008).
@@ -270,11 +270,13 @@ These fit NOMOS-SPEC-009's `max_act_bytes` (1 MiB) and the 20-certificate chain 
 list of 1,000 dual certificates is about 10 MB. Implementations that cap request or fetch sizes
 need to allow for it.
 
-## 11. Open questions
+## 11. Decisions at acceptance
 
-1. **SPEC-004 attestations and SPEC-014 registrar heads.** Should they adopt dual signatures in
-   the same revision, or follow?
-2. **The platform's own signing key.** By §3 it moves by publishing a new dual key. Should that
-   happen when the specifications are adopted, or once relying parties report upgrades?
-3. **A WebAuthn ML-DSA suite** (COSE −49 / −50, RFC 9964). To be registered when a FIDO-certified
-   authenticator or a major platform ships ML-DSA passkeys.
+1. **NOMOS-SPEC-004 attestations and NOMOS-SPEC-014 registrar heads** keep single signatures in this
+   round. They adopt dual signatures in their next revisions.
+2. **The platform's own signing key** moves by publishing a new dual key (§6). When to do that is an
+   operational decision, taken once relying parties report support; nothing in the specifications
+   depends on it.
+3. **A WebAuthn ML-DSA suite** (COSE −49 / −50, RFC 9964) will be registered once a FIDO-certified
+   authenticator or a major platform ships ML-DSA passkeys. Until then consents by passkey stay
+   `WebAuthn-ES256`.
