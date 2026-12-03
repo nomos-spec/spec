@@ -17,7 +17,7 @@ useful, and only a relying party needs steps 5 and 6.
 | Step | Build | Specification | Check it with |
 |---|---|---|---|
 | 1 | Canonical JSON (RFC 8785) | NOMOS-SPEC-001 §8.1 | The seal hashes in every vector file: if a hash you compute differs, start here. ECMAScript number output matters: `4.0` is `4`, `1e-7` is `1e-7`. |
-| 2 | Signature suites: Ed25519, ES256 (P1363, low-S), WebAuthn-ES256; canonical keys | `spec/NOMOS-SPEC-010.md` | `suite-vectors/vectors.json` (30). Small-order Ed25519 keys must be refused at load. |
+| 2 | Signature suites: Ed25519, ES256, ES384, ES512 (P1363, low-S), ML-DSA-65, ML-DSA-87 (pure, empty context), WebAuthn-ES256; canonical keys | `spec/NOMOS-SPEC-010.md` | `suite-vectors/vectors-0.3.0.json` (71). Small-order Ed25519 keys must be refused at load. |
 | 3 | Key certificates and chain resolution: target-first, scope-aware, the per-certificate check order | `spec/NOMOS-SPEC-007.md`, `spec/drafts/NOMOS-SPEC-007-rev-1.8.0.md`, `spec/drafts/NOMOS-SPEC-007-rev-1.9.0.md` | `chain-of-trust-vectors/vectors.json` (1.7.0), then `vectors-1.9.json` (37 cases, each in every listed presentation order) |
 | 4 | Revocation sources: statements, the authority rule, lists, `as_of` | `spec/drafts/NOMOS-SPEC-007-rev-1.10.0.md` | `chain-of-trust-vectors/revocation-vectors-1.10.json` (22), then agreement on `revocation-mutants-1.10.json` (349) |
 | 5 | The Act verifier: envelope, chain, currency, testimony, fact channels and types, three-valued evaluation, consents counted by person | `spec/NOMOS-SPEC-008.md` (with `NOMOS-SPEC-001-amendment-2.2.0.md`, `-2.3.0.md` and `-2.4.0.md`) | `act-vectors/vectors.json` (46 plus two non-finite cases built in memory), then agreement on `act-vectors/mutants.json` (1,804) |
@@ -53,7 +53,7 @@ The vector files are plain JSON. Each one's `_readme` says what to compute and w
 
 Our own runs, for comparison:
 ```
-python3 suite-vectors/check.py suite-vectors/vectors.json                                   # 30 passed
+python3 suite-vectors/check.py suite-vectors/vectors-0.3.0.json                             # 71 passed
 python3 chain-of-trust-vectors/python/check_19.py chain-of-trust-vectors/vectors-1.11.json  # 41 passed
 python3 chain-of-trust-vectors/python/check_revocations.py chain-of-trust-vectors/revocation-vectors-1.10.json   # 22 passed
 python3 act-vectors/check.py act-vectors/vectors.json                                       # 48 passed

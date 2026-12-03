@@ -1,12 +1,29 @@
 // NOMOS-SPEC-010: a second, independent verifier, written from the specification text alone.
 // Node's built-in crypto only; shares no code with python/nomosprotocol/suites.py.
 //
-//   node check.mjs vectors.json
+//   node check.mjs vectors-0.3.0.json
+//
+// Implements NOMOS-SPEC-010 0.3.0. Node 24.6 or later (ML-DSA in node:crypto).
 import { readFileSync } from 'node:fs';
 import { createHash, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 
-const SUITES = new Set(['Ed25519', 'ES256', 'WebAuthn-ES256']);
+const SUITES = new Set(['Ed25519', 'ES256', 'ES384', 'ES512', 'ML-DSA-65', 'ML-DSA-87', 'WebAuthn-ES256']);
 const N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n;
+// §4.1: suite -> signature length, group order (FIPS 186-5), hash
+const ECDSA = {
+  ES256: [64, N, 'sha256'],
+  ES384: [96, 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973n, 'sha384'],
+  ES512: [132, 0x01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409n, 'sha512'],
+};
+// §4.2: suite -> signature length
+const MLDSA = { 'ML-DSA-65': 3309, 'ML-DSA-87': 4627 };
+// §3.1, 0.3.0: [type, SPKI prefix (hex), total DER length]
+const FORMS = [
+  ['P-384', '3076301006072a8648ce3d020106052b8104002203620004', 120],
+  ['P-521', '30819b301006072a8648ce3d020106052b810400230381860004', 158],
+  ['ML-DSA-65', '308207b2300b0609608648016503040312038207a100', 1974],
+  ['ML-DSA-87', '30820a32300b060960864801650304031303820a2100', 2614],
+];
 const sha256 = (b) => createHash('sha256').update(b).digest();
 const ED25519_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 const P256_PREFIX = Buffer.from('3059301306072a8648ce3d020106082a8648ce3d03010703420004', 'hex');
@@ -37,7 +54,11 @@ function loadKey(pem) {
     type = 'Ed25519';
   }
   else if (der.length === 91 && der.subarray(0, 27).equals(P256_PREFIX)) type = 'P-256';
-  else return { reason: 'invalid_key' };
+  else {
+    const f = FORMS.find(([, hex, len]) => der.length === len && der.subarray(0, hex.length / 2).equals(Buffer.from(hex, 'hex')));
+    if (!f) return { reason: 'invalid_key' };
+    type = f[0];
+  }
   let key;
   try { key = createPublicKey({ key: der, format: 'der', type: 'spki' }); } catch { return { reason: 'invalid_key' }; }
   return { type, key };
@@ -65,7 +86,8 @@ function ed25519PointValid(a) {
   return (x * x - x2) % P === 0n;
 }
 
-const SUITES_FOR = { 'Ed25519': ['Ed25519'], 'P-256': ['ES256', 'WebAuthn-ES256'] };
+const SUITES_FOR = { 'Ed25519': ['Ed25519'], 'P-256': ['ES256', 'WebAuthn-ES256'], 'P-384': ['ES384'], 'P-521': ['ES512'],
+  'ML-DSA-65': ['ML-DSA-65'], 'ML-DSA-87': ['ML-DSA-87'] };
 
 function verify(suite, pem, payload, proof) {
   if (!SUITES.has(suite)) return [false, 'unknown_suite'];
@@ -79,13 +101,21 @@ function verify(suite, pem, payload, proof) {
     if (!sig || sig.length !== 64) return [false, 'bad_encoding'];
     return cryptoVerify(null, payload, k.key, sig) ? [true, null] : [false, 'bad_signature'];
   }
-  if (suite === 'ES256') {
+  if (ECDSA[suite]) {
+    const [len, n, hash] = ECDSA[suite];
     const sig = b64(proof.signature);
-    if (!sig || sig.length !== 64) return [false, 'bad_encoding'];
-    const r = BigInt('0x' + sig.subarray(0, 32).toString('hex')), s = BigInt('0x' + sig.subarray(32).toString('hex'));
-    if (r < 1n || r >= N || s < 1n || s >= N) return [false, 'bad_encoding'];
-    if (s > N / 2n) return [false, 'high_s'];
-    return cryptoVerify('sha256', payload, { key: k.key, dsaEncoding: 'ieee-p1363' }, sig) ? [true, null] : [false, 'bad_signature'];
+    if (!sig || sig.length !== len) return [false, 'bad_encoding'];
+    const r = BigInt('0x' + sig.subarray(0, len / 2).toString('hex')), s = BigInt('0x' + sig.subarray(len / 2).toString('hex'));
+    if (r < 1n || r >= n || s < 1n || s >= n) return [false, 'bad_encoding'];
+    if (s > n / 2n) return [false, 'high_s'];
+    return cryptoVerify(hash, payload, { key: k.key, dsaEncoding: 'ieee-p1363' }, sig) ? [true, null] : [false, 'bad_signature'];
+  }
+  if (MLDSA[suite]) {
+    const sig = b64(proof.signature);
+    if (!sig || sig.length !== MLDSA[suite]) return [false, 'bad_encoding'];
+    let ok = false;
+    try { ok = cryptoVerify(null, payload, k.key, sig); } catch { ok = false; }   // pure ML-DSA, empty context
+    return ok ? [true, null] : [false, 'bad_signature'];
   }
   // WebAuthn-ES256 (§5)
   const auth = b64url(proof.authenticator_data), cdj = b64url(proof.client_data_json), sig = b64url(proof.signature);
@@ -103,7 +133,7 @@ function verify(suite, pem, payload, proof) {
   return ok ? [true, null] : [false, 'bad_signature'];
 }
 
-const vectors = JSON.parse(readFileSync(process.argv[2] ?? 'vectors.json', 'utf8'));
+const vectors = JSON.parse(readFileSync(process.argv[2] ?? 'vectors-0.3.0.json', 'utf8'));
 let passed = 0, failed = 0;
 for (const c of vectors.cases) {
   const [ok, reason] = verify(c.suite, c.public_key_pem, Buffer.from(c.payload_b64, 'base64'), c.proof);

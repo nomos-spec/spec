@@ -95,7 +95,7 @@ def verify_artifact(artifact_path: str, seal_key: Optional[bytes], pubkey_pem: O
     print(f"  [OK] Payload hash matches: {computed_hash[:16]}...")
 
     # --- 2. Authenticity: verify the signature ---
-    if alg == "Ed25519" or alg == "RS256" or alg == "ES256":
+    if alg in _ASYMMETRIC:
         _verify_asymmetric(seal, alg, pubkey_pem, base_url)
     elif alg == "HMAC-SHA256":
         _verify_hmac(seal, computed_hash, seal_key)
@@ -111,12 +111,50 @@ def verify_artifact(artifact_path: str, seal_key: Optional[bytes], pubkey_pem: O
     print("\nResult: VALID\n")
 
 
+# Seal suites: the NOMOS-SPEC-010 suites (0.3.0) a seal can carry, plus RS256 from NOMOS-SPEC-001 §8.3.
+_ECDSA = {  # suite -> (P1363 signature length, group order n, hash name)
+    "ES256": (64, 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551, "SHA256"),
+    "ES384": (96, 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973, "SHA384"),
+    "ES512": (132, int("01" + "FF" * 32 + "FA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409", 16), "SHA512"),
+}
+_MLDSA = {"ML-DSA-65": 3309, "ML-DSA-87": 4627}
+_ASYMMETRIC = {"Ed25519", "RS256", *_ECDSA, *_MLDSA}
+
+
+def _check_signature(alg: str, pub, sig: bytes, data: bytes) -> bool:
+    """True when `sig` is a valid `alg` signature over `data`. ECDSA follows NOMOS-SPEC-010 §4.1
+    (P1363 r||s of the suite's length, each in [1, n-1], low-S); ML-DSA §4.2 (pure, empty context)."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, padding
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    try:
+        if alg in _ECDSA:
+            length, n, hash_name = _ECDSA[alg]
+            if len(sig) != length:
+                return False
+            r, s = int.from_bytes(sig[:length // 2], "big"), int.from_bytes(sig[length // 2:], "big")
+            if not (1 <= r < n and 1 <= s <= n // 2):
+                return False
+            pub.verify(encode_dss_signature(r, s), data, ec.ECDSA(getattr(hashes, hash_name)()))
+        elif alg == "RS256":
+            pub.verify(sig, data, padding.PKCS1v15(), hashes.SHA256())
+        elif alg in _MLDSA:
+            if len(sig) != _MLDSA[alg]:
+                return False
+            pub.verify(sig, data)
+        else:  # Ed25519
+            pub.verify(sig, data)
+    except (InvalidSignature, TypeError, ValueError):
+        return False
+    return True
+
+
 def _verify_asymmetric(seal: dict, alg: str, pubkey_pem: Optional[str], base_url: Optional[str]) -> None:
     try:
         from cryptography.hazmat.primitives.serialization import load_pem_public_key
-        from cryptography.exceptions import InvalidSignature
     except ImportError:
-        _fail("Ed25519 verification needs the `cryptography` package (pip install cryptography), or use verify.ts.")
+        _fail("Signature verification needs the `cryptography` package (pip install cryptography), or use verify.ts.")
 
     if pubkey_pem is None and base_url:
         pubkey_pem = fetch_public_key(base_url, seal.get("kid"))
@@ -127,11 +165,9 @@ def _verify_asymmetric(seal: dict, alg: str, pubkey_pem: Optional[str], base_url
     signed_payload = jcs_canonicalize({"hash": seal.get("hash"), "signed_by": seal.get("signed_by")})
     sig = base64.b64decode(seal.get("signature", ""))
     pub = load_pem_public_key(pubkey_pem.encode("utf-8"))
-    try:
-        pub.verify(sig, signed_payload)  # Ed25519: verify(signature, data); raises on failure
-        print(f"  [OK] {alg} signature verified against the published PUBLIC key (no secret, no server call).")
-    except InvalidSignature:
+    if not _check_signature(alg, pub, sig, signed_payload):
         _fail("Signature does not verify — forged, wrong key, or the seal was altered.")
+    print(f"  [OK] {alg} signature verified against the published PUBLIC key (no secret, no server call).")
 
 
 def _verify_hmac(seal: dict, computed_hash: str, seal_key: Optional[bytes]) -> None:

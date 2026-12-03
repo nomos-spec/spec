@@ -114,11 +114,13 @@ jobs:
       - name: Lean-oracle vectors through the Python reference
         run: python oracle-vectors/check.py oracle-vectors/vectors.json
 
-      - name: SPEC-010 signature-suite vectors
-        run: python suite-vectors/check.py suite-vectors/vectors.json
-      - name: SPEC-010 vectors reproduce byte for byte
+      - name: SPEC-010 signature-suite vectors (0.3.0)
+        run: python suite-vectors/check.py suite-vectors/vectors-0.3.0.json
+      - name: SPEC-010 vectors reproduce byte for byte (0.2.0 and 0.3.0)
         working-directory: suite-vectors
-        run: python generate.py | cmp - vectors.json
+        run: |
+          python generate.py | cmp - vectors.json
+          python generate-0.3.0.py | cmp - vectors-0.3.0.json
 
       - name: SPEC-016 budget vectors through the Python reference
         run: python budget-vectors/check.py budget-vectors/vectors.json
@@ -140,7 +142,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"   # 24.6+ has ML-DSA in node:crypto (NOMOS-SPEC-010 0.3.0)
 
       - name: Every relative link and heading anchor in the Markdown resolves
         run: node scripts/check-links.mjs
@@ -174,9 +176,9 @@ jobs:
       - name: SPEC-016 budget vectors through the JavaScript implementation written from the text
         run: node budget-vectors/check.mjs budget-vectors/vectors.json
 
-      - name: SPEC-010 vectors through the independent Node verifier and the prototype
+      - name: SPEC-010 vectors through the independent Node verifier (0.3.0) and the prototype (0.2.0)
         run: |
-          node suite-vectors/check.mjs suite-vectors/vectors.json
+          node suite-vectors/check.mjs suite-vectors/vectors-0.3.0.json
           npx tsx suite-vectors/check-prototype.ts suite-vectors/vectors.json
 
       - name: SPEC-009 certificate selection, profile, and the runner against the reference relying party
