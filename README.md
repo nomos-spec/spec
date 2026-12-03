@@ -44,7 +44,7 @@ Every specification is in [`spec/`](spec/), whatever its status. Each file state
 | [007](spec/NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates: recognizing an issuer with no prior relationship and no call home | Draft | 1.7.0 | [`chain-of-trust-vectors/`](chain-of-trust-vectors/) (14 + 41 + 22, 349 mutants) |
 | [008](spec/NOMOS-SPEC-008.md) | Act Binding: one exact action bound to sealed rules, signed testimony and human consents | Draft | 0.7.0 | [`act-vectors/`](act-vectors/) (46, 1,804 mutants) |
 | [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.3.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
-| [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `WebAuthn-ES256`; canonical keys | Draft | 0.2.0 | [`suite-vectors/`](suite-vectors/) (30) |
+| [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `ES384`, `ES512`, `ML-DSA-65`, `ML-DSA-87`, `WebAuthn-ES256`; canonical keys | Draft | 0.3.0 | [`suite-vectors/`](suite-vectors/) (30) |
 | [011](spec/NOMOS-SPEC-011.md) | Tool Bindings: which tool argument is which fact a policy reads | Draft | 0.1.0 | [`binding-vectors/`](binding-vectors/) (31 parse cases, 19 calls) |
 | [012](spec/NOMOS-SPEC-012.md) | Enforcement Points: what a gateway or agent hook must do before a tool call runs | Draft | 0.1.0 | |
 | [013](spec/NOMOS-SPEC-013.md) | Authority Registries: a signed catalogue and a hash-chained public log | Draft | 0.1.0 | |

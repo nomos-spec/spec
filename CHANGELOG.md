@@ -7,6 +7,14 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-010 0.3.0; RFC-0002 Dual signatures (proposed)] — 2026-12-03
+
+### Added
+- **[NOMOS-SPEC-010](spec/NOMOS-SPEC-010.md) 0.3.0:** four signature suites. `ES384` and `ES512` (ECDSA on P-384 and P-521, low-S, P1363), for institutions whose rules require stronger curves than P-256 and Ed25519. `ML-DSA-65` and `ML-DSA-87` (NIST FIPS 204, pure ML-DSA, empty context, RFC 9881 key encoding), so that long-lived objects need not rest only on elliptic curves, which a quantum computer would break. `ES256`, `Ed25519` and `WebAuthn-ES256` are unchanged; each object's specification decides when it accepts the new suites. The 0.2.0 vector file is unchanged; 0.3.0 vectors go in a separate file.
+- **[RFC-0002](proposals/RFC-0002-dual-signatures.md) Dual signatures (Proposed):** a key may be dual, an elliptic-curve key and an ML-DSA key held together, so that the objects it signs carry both signatures and are accepted only if both verify. Roots, intermediates, sealing keys and revocation signers under a dual root are dual, with `ML-DSA-87`; passkey consents stay classical until post-quantum passkeys exist. Whether a key is dual is fixed by its signed certificate or pinned root, so removing the ML-DSA signature invalidates an object rather than downgrading it.
+
+---
+
 ## [Python reference 0.3.0] — 2026-11-29
 
 ### Added

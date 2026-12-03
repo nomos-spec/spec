@@ -1,17 +1,17 @@
 # NOMOS-SPEC-010: Signature Suites
 
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Proposed:** 2026-10-26 (RFC-0001, accepted)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
-**Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009
+**Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are adopted by the specifications that define each object through RFC-0002 (dual signatures)
 
 ---
 
 ## Abstract
 
-Every signature a NOMOS verifier accepts is made under one of three suites: `Ed25519`, `ES256` and
-`WebAuthn-ES256`. This specification defines them once, so that every NOMOS specification that
+Every signature a NOMOS verifier accepts is made under one of seven suites: `Ed25519`, `ES256`,
+`ES384`, `ES512`, `ML-DSA-65`, `ML-DSA-87` and `WebAuthn-ES256`. This specification defines them once, so that every NOMOS specification that
 verifies a signature applies the same rules: which key types exist, which bytes are signed, how a
 signature is encoded, and when a signature is refused.
 
@@ -20,6 +20,13 @@ witnesses hold keys in KMS and HSM products, where Ed25519 support is uneven and
 universal; approvers hold passkeys, which sign through WebAuthn. A protocol that accepted only
 Ed25519 would push key custody onto whoever could produce Ed25519 signatures, which in practice
 means the platform.
+
+Version 0.3.0 adds two kinds of suite. `ES384` and `ES512` are ECDSA on P-384 and P-521, the curves
+that national cryptographic standards and NSA CNSA require where P-256 and Ed25519 are not
+accepted. `ML-DSA-65` and `ML-DSA-87` are the NIST post-quantum signature standard (FIPS 204), so
+that the objects that must stay trustworthy for years (roots, seals, certificates, revocations) do
+not rest only on elliptic curves, which a quantum computer would break. RFC-0002 lets those objects
+carry an elliptic-curve and an ML-DSA signature together, both of which must verify.
 
 ## 1. Terminology
 
@@ -37,6 +44,10 @@ The key words MUST, MUST NOT, SHOULD and MAY are to be read as in RFC 2119.
 |---|---|---|---|
 | `Ed25519` | Ed25519 (RFC 8410, OID 1.3.101.112) | The payload | 64 bytes, base64 (RFC 4648 §4), padded |
 | `ES256` | ECDSA P-256 (RFC 5480: id-ecPublicKey, namedCurve prime256v1) | SHA-256 of the payload, per ECDSA (FIPS 186-5) | IEEE P1363: `r ‖ s`, each a 32-byte big-endian integer; 64 bytes, base64 |
+| `ES384` | ECDSA P-384 (RFC 5480: id-ecPublicKey, namedCurve secp384r1) | SHA-384 of the payload, per ECDSA (FIPS 186-5) | IEEE P1363: `r ‖ s`, each a 48-byte big-endian integer; 96 bytes, base64 |
+| `ES512` | ECDSA P-521 (RFC 5480: id-ecPublicKey, namedCurve secp521r1) | SHA-512 of the payload, per ECDSA (FIPS 186-5) | IEEE P1363: `r ‖ s`, each a 66-byte big-endian integer; 132 bytes, base64 |
+| `ML-DSA-65` | ML-DSA-65 (FIPS 204; RFC 9881, OID 2.16.840.1.101.3.4.3.18) | The payload, by pure ML-DSA with an empty context string (§4.2) | The FIPS 204 encoding; 3,309 bytes, base64 |
+| `ML-DSA-87` | ML-DSA-87 (FIPS 204; RFC 9881, OID 2.16.840.1.101.3.4.3.19) | The payload, by pure ML-DSA with an empty context string (§4.2) | The FIPS 204 encoding; 4,627 bytes, base64 |
 | `WebAuthn-ES256` | ECDSA P-256, as above | `authenticator_data ‖ SHA-256(client_data_json)` (§5) | ASN.1 DER `Ecdsa-Sig-Value` (RFC 3279 §2.2.3), base64url (RFC 4648 §5) |
 
 Every base64 and base64url value MUST be in its canonical encoding: a verifier decodes it,
@@ -50,6 +61,14 @@ MUST NOT be retried under another.
 The specification that defines an object states which suites it accepts for that object.
 `WebAuthn-ES256` is defined for consent statements only (NOMOS-SPEC-008 0.6.0 §4).
 
+A suite added in 0.3.0 is accepted for an object only once the specification that defines the
+object lists it; until then a verifier rejects it for that object as it would any other suite the
+object does not accept. A verifier that implements 0.2.0 rejects the new suites as `unknown_suite`.
+That is intended: an older verifier fails closed rather than skip a signature it cannot check.
+
+`ML-DSA-44` is not registered. It is NIST security category 2, below the level a long-lived NOMOS
+key needs, and no regime that requires post-quantum signatures asks for it.
+
 ## 3. Keys (normative)
 
 ### 3.1 Canonical encoding
@@ -61,10 +80,18 @@ byte for byte, so that no library's re-encoding behaviour can decide which keys 
 |---|---|---|
 | Ed25519 | `302a300506032b6570032100` followed by the 32-byte public key | 44 bytes |
 | P-256 | `3059301306072a8648ce3d020106082a8648ce3d03010703420004` followed by the 32-byte X and 32-byte Y coordinates | 91 bytes |
+| P-384 | `3076301006072a8648ce3d020106052b81040022036200` followed by `04`, the 48-byte X and the 48-byte Y coordinates | 120 bytes |
+| P-521 | `30819b301006072a8648ce3d020106052b8104002303818600` followed by `04`, the 66-byte X and the 66-byte Y coordinates | 158 bytes |
+| ML-DSA-65 | `308207b2300b0609608648016503040312038207a100` followed by the 1,952-byte FIPS 204 public key | 1,974 bytes |
+| ML-DSA-87 | `30820a32300b060960864801650304031303820a2100` followed by the 2,592-byte FIPS 204 public key | 2,614 bytes |
+
+The ML-DSA forms are RFC 9881's: the OID with absent parameters, and the raw FIPS 204 public key as
+the BIT STRING contents.
 
 A verifier MUST base64-decode the PEM body (canonically, §2) and reject the key (`invalid_key`)
-unless the DER is exactly one of these forms. For P-256 it MUST also reject a point that is not on
-the curve. For Ed25519 it MUST also reject the 32-byte public key `A` (`invalid_key`) unless all of
+unless the DER is exactly one of these forms. For P-256, P-384 and P-521 it MUST also reject a point
+that is not on the curve. Every byte string of the stated length is a valid ML-DSA public key
+(FIPS 204 `pkDecode` has no failure case), so an ML-DSA key needs no further check. For Ed25519 it MUST also reject the 32-byte public key `A` (`invalid_key`) unless all of
 these hold:
 
 1. `A` is the canonical encoding of a point: its 255-bit `y` is less than p = 2^255 − 19, and the
@@ -98,23 +125,64 @@ NOMOS-SPEC-001 §8.4.
 ### 3.3 Suite and key type must agree
 
 A verifier MUST determine the key's type from its SPKI and MUST reject a signature whose declared
-suite does not belong to that type (`Ed25519` for Ed25519 keys; `ES256` or `WebAuthn-ES256` for
-P-256 keys). The key decides what it can be; a field in a signed object cannot change that.
+suite does not belong to that type:
 
-## 4. `ES256` signatures (normative)
+| Key type | Suites |
+|---|---|
+| Ed25519 | `Ed25519` |
+| P-256 | `ES256`, `WebAuthn-ES256` |
+| P-384 | `ES384` |
+| P-521 | `ES512` |
+| ML-DSA-65 | `ML-DSA-65` |
+| ML-DSA-87 | `ML-DSA-87` |
+ The key decides what it can be; a field in a signed object cannot change that.
 
-A verifier MUST reject an `ES256` signature unless:
+## 4. ECDSA and ML-DSA signatures (normative)
 
-1. it decodes to exactly 64 bytes;
-2. `r` and `s` are each in `[1, n − 1]`, where `n` is the P-256 group order;
+### 4.1 `ES256`, `ES384` and `ES512`
+
+| Suite | Curve | Hash | Signature length | Group order `n` |
+|---|---|---|---|---|
+| `ES256` | P-256 | SHA-256 | 64 bytes | FIPS 186-5, P-256 |
+| `ES384` | P-384 | SHA-384 | 96 bytes | FIPS 186-5, P-384 |
+| `ES512` | P-521 | SHA-512 | 132 bytes | FIPS 186-5, P-521 |
+
+A verifier MUST reject an ECDSA signature unless:
+
+1. it decodes to exactly the suite's signature length, split into `r` and `s` of equal length;
+2. `r` and `s` are each in `[1, n − 1]`, where `n` is the curve's group order;
 3. `s ≤ n / 2` (low-S);
-4. it verifies over `SHA-256(payload)` under the key.
+4. it verifies over the suite's hash of the payload under the key.
 
 **Why low-S.** ECDSA signatures are malleable: if `(r, s)` verifies, so does `(r, n − s)`. Some
 NOMOS digests cover signature bytes (the testimony digest, NOMOS-SPEC-008 §4.3), so a malleable
 signature would let anyone alter a digest without altering any fact. Requiring low-S gives each
 signed object exactly one valid encoding. A signer whose implementation produces high-S signatures
 MUST replace `s` with `n − s` before publishing.
+
+### 4.2 `ML-DSA-65` and `ML-DSA-87`
+
+A verifier MUST reject an ML-DSA signature unless:
+
+1. it decodes to exactly 3,309 bytes (`ML-DSA-65`) or 4,627 bytes (`ML-DSA-87`);
+2. it verifies under the key by `ML-DSA.Verify` of FIPS 204 (Algorithm 3), with the payload as the
+   message and the empty string as the context. A signature whose encoding FIPS 204 `sigDecode`
+   rejects (a malformed hint) does not verify.
+
+**Pure ML-DSA, empty context.** NOMOS signs the payload itself, never a pre-hash (HashML-DSA is a
+different algorithm under FIPS 204 §5.4 and is not accepted). The context string is empty because
+RFC 9881 and RFC 9964 fix it so, and because KMS products sign with an empty context. Domain
+separation comes from the payload: every NOMOS payload is the JCS of an object whose fields name
+what it is, so no two kinds of statement share signed bytes.
+
+**Hedged or deterministic.** FIPS 204 allows both. Verification is the same, so a verifier accepts
+either. Hedged signing (the FIPS 204 default) is RECOMMENDED.
+
+**One valid encoding.** ML-DSA is designed to be strongly unforgeable (FIPS 204 §3.1): from a valid signature no one but the key
+holder can produce a different valid signature on the same payload. A digest that covers ML-DSA
+signature bytes therefore cannot be altered without the key, as low-S ensures for ECDSA. Two
+signatures by the key holder on the same payload differ when signing is hedged; each is a
+distinct signed object, as two `Ed25519` signatures made at different times would be.
 
 ## 5. `WebAuthn-ES256` signatures (normative)
 
@@ -152,16 +220,21 @@ cloned credential is addressed by key revocation (NOMOS-SPEC-007 §5).
 ## 6. Signing (normative for producers)
 
 - `Ed25519` signers sign the payload bytes.
-- `ES256` signers MUST output the P1363 encoding with low-S. Deterministic nonces (RFC 6979) are
-  RECOMMENDED; the verifier cannot tell the difference, but determinism removes a class of nonce
-  failures.
+- `ES256`, `ES384` and `ES512` signers MUST output the P1363 encoding with low-S. Deterministic
+  nonces (RFC 6979) are RECOMMENDED; the verifier cannot tell the difference, but determinism
+  removes a class of nonce failures.
+- `ML-DSA-65` and `ML-DSA-87` signers sign the payload by pure ML-DSA with an empty context. A
+  signer whose interface limits message length MAY compute the FIPS 204 message representative μ
+  outside the key's module and have the module sign μ ("external μ", FIPS 204 Algorithm 7, line 6);
+  the signature is identical to one over the full payload.
 - `WebAuthn-ES256` signatures are produced by the approver's authenticator through
   `navigator.credentials.get`, with `challenge` set to `SHA-256(payload)` and
   `userVerification: "required"`.
 
-A NOMOS signer never needs the private key outside its custody: `Ed25519` and `ES256` are
-supported by common KMS and HSM interfaces, and `WebAuthn-ES256` keys never leave the
-authenticator.
+A NOMOS signer never needs the private key outside its custody: the ECDSA suites and `Ed25519`
+are supported by common KMS and HSM interfaces, ML-DSA by a growing number of them, and
+`WebAuthn-ES256` keys never leave the authenticator. A registry entry is not a claim that every
+custody product offers it; a signer chooses a suite its custody supports.
 
 ## 7. Errors
 
@@ -173,9 +246,9 @@ defines, and a consuming specification MUST pass them through unchanged.
 |---|---|
 | `unknown_suite` | The declared suite is not in the registry |
 | `suite_key_mismatch` | The suite does not belong to the key's type |
-| `invalid_key` | The key is not exactly one of the two canonical forms of §3.1 |
+| `invalid_key` | The key is not exactly one of the canonical forms of §3.1 |
 | `bad_encoding` | The signature or a WebAuthn field cannot be decoded as required |
-| `high_s` | An `ES256` signature is not low-S |
+| `high_s` | An ECDSA signature is not low-S |
 | `bad_client_data` | `client_data_json` is not JSON, or its `type` is wrong |
 | `challenge_mismatch` | The WebAuthn challenge does not commit to this payload |
 | `user_not_verified` | The user-present or user-verified flag is not set |
@@ -183,8 +256,12 @@ defines, and a consuming specification MUST pass them through unchanged.
 
 ## 8. Conformance
 
-`suite-vectors/vectors.json` contains vectors for every rule above, generated deterministically by
-`suite-vectors/generate.py` from published seeds and checked by `suite-vectors/check.py`. A
+`suite-vectors/vectors.json` contains vectors for every rule of 0.2.0, generated deterministically by
+`suite-vectors/generate.py` from published seeds and checked by `suite-vectors/check.py`.
+`suite-vectors/vectors-0.3.0.json` contains vectors for the suites added in 0.3.0 (§4), in a
+separate file so that the 0.2.0 file, which implementations pin by hash, does not change. ML-DSA
+vectors are made with deterministic signing so that the file is reproducible; a hedged signature
+verifies identically. A
 conformant verifier passes every vector. The keys in the vectors are test keys derived from
 published seeds; they MUST NOT be used as trust material.
 
@@ -195,11 +272,24 @@ published seeds; they MUST NOT be used as trust material.
 - **Cross-protocol use of one key.** A P-256 key could in principle sign both raw `ES256` payloads
   and WebAuthn assertions. NOMOS-SPEC-007 rev. 1.9 §3.6 separates them: a key may use
   `WebAuthn-ES256` only if its certificate chain says so, and then nothing else.
+- **Quantum computers.** `Ed25519` and every ECDSA suite would be broken by a large quantum
+  computer. The ML-DSA suites are designed to resist one. NIST IR 8547 deprecates quantum-vulnerable
+  signatures after 2030 and disallows them after 2035. Objects that must stay trustworthy beyond
+  that (roots, seals, certificates, revocations, attestations and retained evidence) should carry an
+  ML-DSA signature, alongside an elliptic-curve signature as RFC-0002 describes.
+- **Size.** An `ML-DSA-87` key is 2,614 bytes and a signature 4,627 bytes, against 44 and 64 for
+  `Ed25519`. Consuming specifications check that their length limits admit them.
 - **What this does not cover.** Whether a key is authorized to sign a given object is decided by
   the calling specification and NOMOS-SPEC-007, not here. This specification only decides whether
   a signature is a valid signature by a key.
 
 ## Changelog
+
+- **0.3.0** — Four suites: `ES384` and `ES512` (ECDSA on P-384 and P-521, low-S, P1363), and
+  `ML-DSA-65` and `ML-DSA-87` (FIPS 204 pure ML-DSA, empty context, RFC 9881 key encoding). §3.1
+  canonical encodings, §3.3 key-type table and §4 rules extended; `ES256` rules unchanged. Each
+  object's own specification decides when it accepts the new suites (RFC-0002). Vectors in
+  `suite-vectors/vectors-0.3.0.json`; the 0.2.0 vector file is unchanged.
 
 - **0.2.0** — Ed25519 public key validity (§3.1): canonical encoding, on the curve, not of small
   order. Found by differential testing of two implementations. OpenSSL accepts a signature that
