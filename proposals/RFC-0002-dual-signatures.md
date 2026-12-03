@@ -51,6 +51,17 @@ The pair is identified by the classical key's key id (`kid`), so every existing 
 (`parent_kid`, `child_kid`, `seal.kid`, statement `kid` fields) keeps its meaning. The ML-DSA key
 has its own key id, `pq_kid`, computed by NOMOS-SPEC-010 §3.2.
 
+**A dual key is new from its first signature.** Its classical half MUST be a key that has never
+signed anything as a classical-only key. An existing key never becomes dual. If it did, a verifier
+that now resolved it as dual would require an ML-DSA signature on everything it signed before, and
+every earlier seal and every retained statement would fail re-verification (NOMOS-SPEC-008 §9). A
+key holder moves to dual signatures by creating a new dual key under a new `kid`; objects signed by
+the old key keep verifying under it.
+
+**Which suites.** The classical half uses `Ed25519`, `ES256`, `ES384` or `ES512`. This RFC adopts
+`ES384` and `ES512` as the classical half of a dual key. Whether an object accepts them from a
+classical-only key is for that object's own specification.
+
 **ML-DSA level.** The ML-DSA half MUST be `ML-DSA-87` when the dual key is any of:
 
 - a root;
@@ -120,6 +131,14 @@ A verifier MUST:
    `child_pq_public_key_pem` is non-null. A dual key can only be certified by a dual parent, so
    the post-quantum protection of a chain never starts below its root.
 
+Under a dual parent, `child_pq_public_key_pem`, `pq_algorithm` and `pq_signature` MUST be present;
+`child_pq_public_key_pem` is either a key or `null`, never absent, because absent and `null` give
+different payload bytes.
+
+**Scopes.** A `suite:` term in a certificate's scope (NOMOS-SPEC-007 rev 1.9 §3.6) constrains the
+classical half only. The ML-DSA half is governed by §3: its suite is fixed by its key, and its level
+by the role of the key.
+
 A certificate under a dual parent is always signed with the extended payload. A verifier that does
 not implement this RFC reconstructs the older payload, the classical signature fails, and it
 rejects the certificate: invariant 1.
@@ -156,7 +175,8 @@ carries both signatures, by §5.
 The following objects gain `pq_algorithm` and `pq_signature`, next to their existing `algorithm`
 and `signature`:
 
-- a seal (NOMOS-SPEC-001 §8.3);
+- a seal (NOMOS-SPEC-001 §8.3), which gains `pq_kid`, `pq_algorithm` and `pq_signature` beside its
+  existing `kid`, `signature_algorithm` and `signature`;
 - an artifact revocation (NOMOS-SPEC-006);
 - a key revocation statement or list, and a freshness staple (NOMOS-SPEC-007);
 - an in-force statement, testimony and a non-WebAuthn consent (NOMOS-SPEC-008).
@@ -178,7 +198,10 @@ digest is as stable as with low-S ECDSA.
 
 ## 6. Platform published keys (NOMOS-SPEC-001 §8.4)
 
-An entry at `/.well-known/nomos-signing-keys` MAY carry `pq_public_key_pem` and `pq_kid`.
+An entry at `/.well-known/nomos-signing-keys` MAY carry `pq_public_key_pem` and `pq_kid`. By §3, a
+published key that has already signed as classical-only stays classical-only; a publisher moves to
+dual signatures by publishing a new dual key under a new `kid`, and keeps the old key published so
+that earlier seals still verify.
 
 A seal made by a published dual key carries both signatures. A verifier that resolved a dual
 published key MUST verify both.
@@ -231,9 +254,9 @@ suites in scopes presented to a relying party that does not advertise them.
   - **Thales Luna T7** is FIPS 140-3 validated with ML-DSA (CMVP certificate #5450).
   - **Entrust nShield, Utimaco and Fortanix** ship ML-DSA; validation covering it is pending or
     unconfirmed.
-- **Classical half at stronger levels.** Institutions that need P-384 or P-521 (national
-  standards, NSA CNSA 1.0) use `ES384` or `ES512` as the classical half. AWS KMS, Google Cloud KMS
-  and Azure Key Vault all offer P-384 keys.
+- **Classical half at stronger levels.** Institutions that need P-384 or P-521 (NSA CNSA 1.0,
+  for example, requires P-384) use `ES384` or `ES512` as the classical half. AWS KMS and Azure Key
+  Vault offer P-384 and P-521. Google Cloud KMS offers P-384 but not P-521.
 
 ## 10. Size
 
@@ -251,7 +274,7 @@ need to allow for it.
 
 1. **SPEC-004 attestations and SPEC-014 registrar heads.** Should they adopt dual signatures in
    the same revision, or follow?
-2. **The platform's own `NOMOS_SIGNING_KEY`.** Should it become dual at the same time as the
-   specifications, or once relying parties report upgrades?
+2. **The platform's own signing key.** By §3 it moves by publishing a new dual key. Should that
+   happen when the specifications are adopted, or once relying parties report upgrades?
 3. **A WebAuthn ML-DSA suite** (COSE −49 / −50, RFC 9964). To be registered when a FIDO-certified
    authenticator or a major platform ships ML-DSA passkeys.

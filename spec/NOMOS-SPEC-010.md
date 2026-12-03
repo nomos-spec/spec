@@ -4,7 +4,7 @@
 **Version:** 0.3.0
 **Proposed:** 2026-10-26 (RFC-0001, accepted)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
-**Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are adopted by the specifications that define each object through RFC-0002 (dual signatures)
+**Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are to be adopted by the specifications that define each object, as proposed in RFC-0002 (dual signatures)
 
 ---
 
@@ -21,9 +21,9 @@ universal; approvers hold passkeys, which sign through WebAuthn. A protocol that
 Ed25519 would push key custody onto whoever could produce Ed25519 signatures, which in practice
 means the platform.
 
-Version 0.3.0 adds two kinds of suite. `ES384` and `ES512` are ECDSA on P-384 and P-521, the curves
-that national cryptographic standards and NSA CNSA require where P-256 and Ed25519 are not
-accepted. `ML-DSA-65` and `ML-DSA-87` are the NIST post-quantum signature standard (FIPS 204), so
+Version 0.3.0 adds two kinds of suite. `ES384` and `ES512` are ECDSA on P-384 and P-521, for
+institutions that require curves stronger than P-256 and Ed25519 (NSA CNSA 1.0, for example,
+requires P-384). `ML-DSA-65` and `ML-DSA-87` are the NIST post-quantum signature standard (FIPS 204), so
 that the objects that must stay trustworthy for years (roots, seals, certificates, revocations) do
 not rest only on elliptic curves, which a quantum computer would break. RFC-0002 lets those objects
 carry an elliptic-curve and an ML-DSA signature together, both of which must verify.
@@ -259,9 +259,11 @@ defines, and a consuming specification MUST pass them through unchanged.
 `suite-vectors/vectors.json` contains vectors for every rule of 0.2.0, generated deterministically by
 `suite-vectors/generate.py` from published seeds and checked by `suite-vectors/check.py`.
 `suite-vectors/vectors-0.3.0.json` contains vectors for the suites added in 0.3.0 (§4), in a
-separate file so that the 0.2.0 file, which implementations pin by hash, does not change. ML-DSA
-vectors are made with deterministic signing so that the file is reproducible; a hedged signature
-verifies identically. A
+separate file so that the 0.2.0 file, which implementations pin by hash, does not change. ECDSA
+vectors use RFC 6979 nonces and are reproducible. ML-DSA signing may be hedged (§4.2), so the
+ML-DSA signatures in the file are generated once and committed; regenerating them yields
+different, equally valid signatures, and the generator checks that every committed one still
+verifies. A
 conformant verifier passes every vector. The keys in the vectors are test keys derived from
 published seeds; they MUST NOT be used as trust material.
 
