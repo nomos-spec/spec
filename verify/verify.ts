@@ -118,7 +118,7 @@ async function resolveKey(kid: string, opts: { pubkeyPem: string | null; url: st
  * but loud). A found, bound, and authentic revocation statement exits distinctly from a seal
  * failure — REVOKED is not the same finding as INVALID.
  */
-async function checkRevocation(seal: { hash: string }, revocationsPath: string | null, opts: { pubkeyPem: string | null; url: string | null }): Promise<"unchecked" | "clean"> {
+async function checkRevocation(seal: { hash: string }, revocationsPath: string | null, opts: { pubkeyPem: string | null; pqPubkeyPem?: string | null; url: string | null }): Promise<"unchecked" | "clean"> {
   if (!revocationsPath) {
     console.log("  [WARN] Revocation not checked — no --revocations file supplied and no network");
     console.log("         fetch was attempted. This artifact's current standing with its issuer is");
@@ -131,7 +131,7 @@ async function checkRevocation(seal: { hash: string }, revocationsPath: string |
 
   const listPem = await resolveKey(list.kid, opts);
   const listPayload = jcs({ generated_at: list.generated_at, statements: list.statements });
-  const listTrusted = !!listPem && verifyEd25519(listPayload, list.signature, listPem);
+  const listTrusted = !!listPem && checkSignature((list as any).algorithm ?? "Ed25519", crypto.createPublicKey(listPem), Buffer.from(list.signature, "base64"), listPayload);
   if (listTrusted) {
     console.log(`  [OK] Revocation list signature verified (generated_at: ${list.generated_at})`);
   } else {
@@ -157,7 +157,16 @@ async function checkRevocation(seal: { hash: string }, revocationsPath: string |
       reason: stmt.reason,
       issued_at: stmt.issued_at,
     });
-    if (verifyEd25519(stmtPayload, stmt.signature, stmtPem)) {
+    // NOMOS-SPEC-006 1.7.0: under the statement's own suite (an institution's ES256 key included),
+    // and, for a dual issuer key, its ML-DSA-87 signature too (§3.3a)
+    let stmtValid = checkSignature((stmt as any).algorithm ?? "Ed25519", crypto.createPublicKey(stmtPem), Buffer.from(stmt.signature, "base64"), stmtPayload);
+    const stmtPq = (stmt as any).pq_signature as string | undefined;
+    if (stmtValid && stmtPq) {
+      let pqPem = opts.pqPubkeyPem ?? null;
+      if (!pqPem && opts.url) pqPem = (await fetchKeyEntry(opts.url, stmt.kid))?.pq_public_key_pem ?? null;
+      stmtValid = !!pqPem && checkSignature("ML-DSA-87", crypto.createPublicKey(pqPem), Buffer.from(stmtPq, "base64"), stmtPayload);
+    }
+    if (stmtValid) {
       console.error(`\n  [REVOKED] This artifact version has been revoked by its issuer.`);
       console.error(`    reason    : ${stmt.reason}`);
       console.error(`    issued_at : ${stmt.issued_at}`);

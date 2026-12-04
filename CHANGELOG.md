@@ -28,6 +28,7 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
   - verifies and produces dual keys (`dual_signer`, `certify_signer`, dual seals, statements and revocations);
   - signs `ES384`, `ES512` and ML-DSA.
 
+- **`verify/verify.ts` revocation lists:** statements and lists are checked under their own suite (an institution's ES256 revocation was reported as unconfirmed), and a dual issuer's statement needs its ML-DSA-87 signature.
 - **`verify/verify.ts` and `verify/verify.py`:** a seal by a published dual key must carry its ML-DSA-87 signature, and both verify (`--pq-pubkey`, or fetched with `--url`). A seal carrying an ML-DSA signature with no ML-DSA key given is refused.
 
 ### Unchanged
