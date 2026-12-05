@@ -7,6 +7,29 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Dual signatures everywhere: SPEC-010 0.4.0, SPEC-004 1.5.0, SPEC-005 1.7.0, SPEC-013 0.2.0, SPEC-014 0.5.0] — 2026-12-05
+
+### Added
+- **NOMOS-SPEC-010 0.4.0 §6a:** one rule for dual signatures on every detached signed object. A dual
+  key adds `pq_algorithm` and its ML-DSA signature over the same payload; the verifying key decides
+  whether both are required; `dual_signature_required`, `pq_level` and `unexpected_pq_signature`
+  join §7. RFC-0002 covered seals, certificates, Act statements and revocations; this covers the rest.
+- **NOMOS-SPEC-004 1.5.0:** attestations under any classical suite and by dual attester keys.
+- **NOMOS-SPEC-005 1.7.0:** signed query statements under any classical suite; a dual key adds
+  `pq_algorithm` and `pq_value`.
+- **NOMOS-SPEC-013 0.2.0:** the catalogue and the log head under the platform key's suite, dual
+  when the platform key is dual.
+- **NOMOS-SPEC-014 0.5.0:** registrar keys on P-384 and P-521; dual registrar heads; key entries that
+  introduce a dual key and rotations signed by both halves of a dual key.
+- `detached-vectors/` (45 cases): the Python reference (`python/nomosprotocol/detached.py`) and an
+  independent Node checker agree on all of them; reproducible byte for byte.
+- `python/nomosprotocol/registrar.py` verifies registrar logs under every classical suite and dual
+  keys; the 34 registrar-log vectors are unchanged and still pass. Python package 0.6.0.
+
+### Changed
+- `suite-vectors/check.mjs`'s verifier moved to `suite-vectors/suite.mjs` so the detached checker
+  shares it; the 0.3.0 vectors still pass 71/71.
+
 ## [Dual signatures: SPEC-007 rev. 1.12.0, SPEC-008 rev. 0.10.0, SPEC-001 amendment 2.7.0, SPEC-006 1.7.0, SPEC-009 0.4.0; RFC-0002 accepted] — 2026-12-03
 
 ### Added

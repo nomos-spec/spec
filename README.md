@@ -38,17 +38,17 @@ Every specification is in [`spec/`](spec/), whatever its status. Each file state
 | [001](spec/NOMOS-SPEC-001.md) | Governance Artifact Protocol: rules, sealing, execution, conflict resolution | Active | 2.1.0 | [`conformance/`](conformance/) (23 checks), [`examples/`](examples/) |
 | [002](spec/NOMOS-SPEC-002.md) | Multi-Agent Governance Extension: agents manifest, guard phases, constraints DSL | Active | 1.2.0 | |
 | [003](spec/NOMOS-SPEC-003.md) | Temporal Validity and Staleness Signalling, deterministic replay | Active | 1.3.1 | |
-| [004](spec/NOMOS-SPEC-004.md) | Composable Artifacts (`extends`) and Third-Party Attestations | Active | 1.4.0 | |
-| [005](spec/NOMOS-SPEC-005.md) | Public Query Extension: keyless queries, permanent transcripts, signed statements | Draft | 1.6.0 | [`query-statement-vectors/`](query-statement-vectors/) (7) |
+| [004](spec/NOMOS-SPEC-004.md) | Composable Artifacts (`extends`) and Third-Party Attestations | Active | 1.5.0 | [`detached-vectors/`](detached-vectors/) (`attestation_*`) |
+| [005](spec/NOMOS-SPEC-005.md) | Public Query Extension: keyless queries, permanent transcripts, signed statements | Draft | 1.7.0 | [`query-statement-vectors/`](query-statement-vectors/) (7), [`detached-vectors/`](detached-vectors/) (`query_statement_*`) |
 | [006](spec/NOMOS-SPEC-006.md) | Artifact Revocation: detached issuer-signed statements, signed revocation list, `max_age` | Active | 1.7.0 | |
 | [007](spec/NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates: recognizing an issuer with no prior relationship and no call home | Draft | 1.7.0 | [`chain-of-trust-vectors/`](chain-of-trust-vectors/) (14 + 41 + 22, 349 mutants) |
 | [008](spec/NOMOS-SPEC-008.md) | Act Binding: one exact action bound to sealed rules, signed testimony and human consents | Draft | 0.7.0 | [`act-vectors/`](act-vectors/) (46, 1,804 mutants) |
 | [009](spec/NOMOS-SPEC-009.md) | Discovery and Submission: well-known documents, the HTTP binding, certificate presentation | Draft | 0.4.0 | [`submission-vectors/`](submission-vectors/) (17 HTTP checks, 7 selection cases) |
-| [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `ES384`, `ES512`, `ML-DSA-65`, `ML-DSA-87`, `WebAuthn-ES256`; canonical keys | Draft | 0.3.0 | [`suite-vectors/`](suite-vectors/) (71) |
+| [010](spec/NOMOS-SPEC-010.md) | Signature Suites: `Ed25519`, `ES256`, `ES384`, `ES512`, `ML-DSA-65`, `ML-DSA-87`, `WebAuthn-ES256`; canonical keys; dual signatures on every detached signed object (§6a) | Draft | 0.4.0 | [`suite-vectors/`](suite-vectors/) (71), [`detached-vectors/`](detached-vectors/) (45) |
 | [011](spec/NOMOS-SPEC-011.md) | Tool Bindings: which tool argument is which fact a policy reads | Draft | 0.1.0 | [`binding-vectors/`](binding-vectors/) (31 parse cases, 19 calls) |
 | [012](spec/NOMOS-SPEC-012.md) | Enforcement Points: what a gateway or agent hook must do before a tool call runs | Draft | 0.1.0 | |
-| [013](spec/NOMOS-SPEC-013.md) | Authority Registries: a signed catalogue and a hash-chained public log | Draft | 0.1.0 | |
-| [014](spec/NOMOS-SPEC-014.md) | Resolution: which authorities govern an act, completely, from registrar logs the carrier cannot influence; registrars run by the institutions themselves (the 0.4.0 additions are Draft until independently implemented) | Active | 0.4.0 | [`resolution-vectors/`](resolution-vectors/) (33 resolution vectors; 34 registrar-log cases; 773 derived mutants) |
+| [013](spec/NOMOS-SPEC-013.md) | Authority Registries: a signed catalogue and a hash-chained public log | Draft | 0.2.0 | [`detached-vectors/`](detached-vectors/) (`catalogue_*`, `exchange_head_*`) |
+| [014](spec/NOMOS-SPEC-014.md) | Resolution: which authorities govern an act, completely, from registrar logs the carrier cannot influence; registrars run by the institutions themselves (the 0.4.0 additions are Draft until independently implemented; 0.5.0 adds every classical suite and dual registrar keys) | Active | 0.5.0 | [`resolution-vectors/`](resolution-vectors/) (33 resolution vectors; 34 registrar-log cases; 773 derived mutants) |
 | [015](spec/NOMOS-SPEC-015.md) | Issuance Proofs: did the institution, by its own constitution, decide this sealing | Draft | 0.2.0 | [`issuance-vectors/`](issuance-vectors/) |
 | [016](spec/NOMOS-SPEC-016.md) | Budgets: limits across many acts, declared once, kept per scope and calendar period where the acts are committed | Draft | 0.1.0 | [`budget-vectors/`](budget-vectors/) |
 

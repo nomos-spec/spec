@@ -215,10 +215,20 @@ closed. An issuer presents dual chains only to relying parties that advertise `d
 
 ## Known gaps
 
-- `papers/carried-authority/lean/Chain.lean` models single-key chains. Its proofs (no
-  amplification, complete revocation, statement authority from the root) cover the classical half
-  of every dual chain unchanged, because this revision only adds conditions under which a candidate
-  fails. The dual rules themselves (§3.3, §3.9) are not yet mechanized.
+- `papers/carried-authority/lean/DualChain.lean` mechanizes §3.2, §3.3, §3.9 for keys that
+  certify, the dual root's ML-DSA-87 requirement of §4.1 and the either-half revocation of §5, as
+  the reference resolver performs them, over abstract signatures. It proves: a certificate by a dual parent is accepted only if it carries
+  `child_pq_public_key_pem` and both its classical and its ML-DSA-87 signature verify over the
+  payload that includes it (`dual_acceptance_requires_both`); removing `pq_signature`, or any dual
+  field, from such a certificate fails the path with `dual_signature_required` (`no_downgrade`); a
+  dual field under a classical parent fails it with `pq_without_dual_parent`, and a classical
+  certifier below a dual root with `dual_required`; under a dual root every key that certifies,
+  the root included, is dual with an ML-DSA-87 half (`dual_root_all_certifiers_dual87`); no
+  child's ML-DSA half on an accepted path is revoked. Every accepted dual path is a valid
+  `Chain.lean` path on its classical half, so no amplification, complete revocation and statement
+  authority from the root hold of every dual chain; under a classical root acceptance is exactly
+  `Chain.lean`'s, for certificates that carry no dual field (`classical_root_conservative`). The
+  dual rules for seals, statements, staples and lists (`dualFailure`) are not modelled.
 - Composite single-key signatures (RFC 10073) are not used: no KMS offers composite keys, and a
   dual key's halves stay in their holder's custody as two keys.
 

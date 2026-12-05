@@ -1,7 +1,7 @@
 # NOMOS-SPEC-013: Authority Registries
 
 **Status:** Draft
-**Version:** 0.1.0
+**Version:** 0.2.0
 **Proposed:** 2026-11-07
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001, NOMOS-SPEC-004, NOMOS-SPEC-005, NOMOS-SPEC-006, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-010
@@ -36,7 +36,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are to be read as in RFC 2119.
   and MUST NOT include it in a name it publishes.
 - **Version:** the artifact's own sealed `meta.version`. Distinct from the version of the source text
   it was compiled from, which a record MAY name under `source`.
-- **Platform key:** an Ed25519 key the registry publishes at `/.well-known/nomos-signing-keys`
+- **Platform key:** a key the registry publishes (`Ed25519`, `ES256`, `ES384` or `ES512`, and a dual
+  key from 0.2.0, NOMOS-SPEC-010 §6a) that it publishes at `/.well-known/nomos-signing-keys`
   (NOMOS-SPEC-001, NOMOS-SPEC-010). A registry keeps publishing a retired platform key for as long as
   anything signed with it is listed.
 - **JCS:** RFC 8785.
@@ -53,12 +54,14 @@ The key words MUST, MUST NOT, SHOULD and MAY are to be read as in RFC 2119.
 | `base` | the registry's base URL (§2.2) |
 | `log_head` | `{ size, hash }`: the log head (§3) this catalogue reflects |
 | `authorities` | an array of authority records (§2.1), one per listed authority |
-| `algorithm` | `"Ed25519"`, or `null` when unsigned |
+| `algorithm` | the platform key's suite (e.g. `"Ed25519"`), or `null` when unsigned |
 | `kid` | the platform key that signed it, or `null` |
-| `signature` | base64 Ed25519 signature, or `null` |
+| `signature` | base64 signature under `algorithm`, or `null` |
+| `pq_algorithm`, `pq_signature` | present when the platform key is dual: its ML-DSA signature over the same bytes (0.2.0, NOMOS-SPEC-010 §6a) |
 
-**Signature.** The signature is over the UTF-8 JCS of the object **without** `algorithm`, `kid` and
-`signature`. A client verifies it with the platform key named by `kid`. A registry without a platform
+**Signature.** The signature is over the UTF-8 JCS of the object **without** `algorithm`, `kid`,
+`signature`, `pq_algorithm` and `pq_signature`. A client verifies it with the platform key named by
+`kid`, and when that key is dual verifies the ML-DSA signature too (NOMOS-SPEC-010 §6a). A registry without a platform
 key MUST set all three to `null` and MAY add a `note`; a client MUST treat such a catalogue as
 unauthenticated.
 
@@ -133,7 +136,9 @@ status set to the value it already had).
   RECOMMENDED). `next` is present when more entries follow.
 - `GET /.well-known/nomos-exchange-log/head` returns `{ size, hash, at, algorithm, kid, signature }`:
   `size` is the last `seq` (0 for an empty log), `hash` its `hash` (64 zeros when empty), signed with a
-  platform key over the UTF-8 JCS of `{ log: "nomos-exchange-log", size, hash, at }`.
+  platform key over the UTF-8 JCS of `{ log: "nomos-exchange-log", size, hash, at }`. A head signed by
+  a dual platform key also carries `pq_algorithm` and `pq_signature` over the same bytes (0.2.0,
+  NOMOS-SPEC-010 §6a).
 
 ### 3.4 What a client checks
 
@@ -301,3 +306,12 @@ it has reviewed, and its API SHOULD say which are (`reviewed`).
 This Draft has one implementation (the NOMOS platform: the catalogue, log, caller identity, search
 and requests of the NOMOS Exchange, with a zero-dependency log verifier). It makes no interoperability
 claim until a second, independent implementation exists.
+
+## Changelog
+
+- **0.2.0** (Draft) — The catalogue and the log head are signed under the platform key's own suite
+  (any classical suite of NOMOS-SPEC-010), and a dual platform key adds `pq_algorithm` and
+  `pq_signature` over the same bytes; both must verify (NOMOS-SPEC-010 §6a). Vectors:
+  `detached-vectors/vectors.json`, `catalogue_*` and `exchange_head_*` cases. 0.1.0 documents verify
+  unchanged.
+- **0.1.0** — Initial draft.
