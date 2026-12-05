@@ -68,7 +68,7 @@ def fetch_public_key(base_url: str, kid: Optional[str]) -> Optional[str]:
 # Seal verification
 # ---------------------------------------------------------------------------
 
-def verify_artifact(artifact_path: str, seal_key: Optional[bytes], pubkey_pem: Optional[str], base_url: Optional[str]) -> None:
+def verify_artifact(artifact_path: str, seal_key: Optional[bytes], pubkey_pem: Optional[str], base_url: Optional[str], pq_pubkey_pem: Optional[str] = None) -> None:
     with open(artifact_path, "r", encoding="utf-8") as f:
         artifact = json.load(f)
 
@@ -96,7 +96,7 @@ def verify_artifact(artifact_path: str, seal_key: Optional[bytes], pubkey_pem: O
 
     # --- 2. Authenticity: verify the signature ---
     if alg in _ASYMMETRIC:
-        _verify_asymmetric(seal, alg, pubkey_pem, base_url)
+        _verify_asymmetric(seal, alg, pubkey_pem, base_url, pq_pubkey_pem)
     elif alg == "HMAC-SHA256":
         _verify_hmac(seal, computed_hash, seal_key)
     else:
@@ -150,7 +150,22 @@ def _check_signature(alg: str, pub, sig: bytes, data: bytes) -> bool:
     return True
 
 
-def _verify_asymmetric(seal: dict, alg: str, pubkey_pem: Optional[str], base_url: Optional[str]) -> None:
+def _kid_of(pem: str) -> str:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    der = load_pem_public_key(pem.encode()).public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    return base64.urlsafe_b64encode(hashlib.sha256(der).digest()).decode().rstrip("=")[:16]
+
+
+def _fetch_pq_key(base_url: str, kid: Optional[str]) -> Optional[str]:
+    """NOMOS-SPEC-001 amendment 2.7.0 §8.4: a dual key's entry also carries its ML-DSA key."""
+    with urllib.request.urlopen(base_url.rstrip("/") + "/.well-known/nomos-signing-keys", timeout=15) as resp:
+        keys = json.loads(resp.read()).get("keys", [])
+    match = next((k for k in keys if k.get("kid") == kid), None)
+    return match.get("pq_public_key_pem") if match else None
+
+
+def _verify_asymmetric(seal: dict, alg: str, pubkey_pem: Optional[str], base_url: Optional[str], pq_pubkey_pem: Optional[str] = None) -> None:
     try:
         from cryptography.hazmat.primitives.serialization import load_pem_public_key
     except ImportError:
@@ -168,6 +183,22 @@ def _verify_asymmetric(seal: dict, alg: str, pubkey_pem: Optional[str], base_url
     if not _check_signature(alg, pub, sig, signed_payload):
         _fail("Signature does not verify — forged, wrong key, or the seal was altered.")
     print(f"  [OK] {alg} signature verified against the published PUBLIC key (no secret, no server call).")
+    # NOMOS-SPEC-001 amendment 2.7.0 §8.3a: a dual sealing key's seal must carry its ML-DSA-87 signature
+    if pq_pubkey_pem is None and base_url:
+        pq_pubkey_pem = _fetch_pq_key(base_url, seal.get("kid"))
+    has_pq = any(f in seal for f in ("pq_kid", "pq_signature_algorithm", "pq_signature"))
+    if pq_pubkey_pem:
+        if not all(seal.get(f) for f in ("pq_kid", "pq_signature_algorithm", "pq_signature")):
+            _fail("The sealing key is dual, but the seal has no ML-DSA signature (dual_signature_required).")
+        if seal["pq_signature_algorithm"] != "ML-DSA-87":
+            _fail("A dual seal's ML-DSA signature must be ML-DSA-87 (pq_level).")
+        if seal["pq_kid"] != _kid_of(pq_pubkey_pem):
+            _fail("The seal's pq_kid is not the ML-DSA key's id.")
+        if not _check_signature("ML-DSA-87", load_pem_public_key(pq_pubkey_pem.encode("utf-8")), base64.b64decode(seal["pq_signature"]), signed_payload):
+            _fail("The ML-DSA signature does not verify — forged, wrong key, or the seal was altered.")
+        print("  [OK] ML-DSA-87 signature verified: the seal does not rest on elliptic curves alone.")
+    elif has_pq:
+        _fail("The seal carries an ML-DSA signature, but no ML-DSA key was given: pass --pq-pubkey <pem>, or --url to fetch the published dual key.")
 
 
 def _verify_hmac(seal: dict, computed_hash: str, seal_key: Optional[bytes]) -> None:
@@ -191,6 +222,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Verify a sealed .nomos artifact — offline")
     p.add_argument("artifact", help="Path to the .nomos file")
     p.add_argument("--pubkey", help="Path to the published Ed25519 public key (PEM) — fully offline")
+    p.add_argument("--pq-pubkey", help="Path to the published ML-DSA-87 key of a dual sealing key (PEM)")
     p.add_argument("--url", help="Base URL to fetch the published key from /.well-known/nomos-signing-keys")
     p.add_argument("--key", help="Legacy HMAC seals only: hex-encoded or raw shared secret")
     p.add_argument("--key-env", help="Env var holding the HMAC secret", default="NOMOS_SEAL_KEY")
@@ -210,7 +242,11 @@ def main() -> None:
         except ValueError:
             seal_key = raw.encode("utf-8")
 
-    verify_artifact(args.artifact, seal_key, pubkey_pem, args.url)
+    pq_pubkey_pem = None
+    if args.pq_pubkey:
+        with open(args.pq_pubkey, "r", encoding="utf-8") as f:
+            pq_pubkey_pem = f.read()
+    verify_artifact(args.artifact, seal_key, pubkey_pem, args.url, pq_pubkey_pem)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,125 @@
+# NOMOS-SPEC-008 rev. 0.10.0: Acts Signed by Dual Keys
+
+**Status:** Draft (proposed revision)
+**Version:** 0.10.0 (amends 0.9.0)
+**Extends:** NOMOS-SPEC-007 rev. 1.12.0, NOMOS-SPEC-010 0.3.0
+**Implements:** [RFC-0002](../../proposals/RFC-0002-dual-signatures.md) (dual signatures)
+**Proposed:** 2026-12-03
+**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+
+---
+
+## Abstract
+
+NOMOS-SPEC-007 rev. 1.12.0 lets a key be dual: an elliptic-curve key and an ML-DSA key held
+together. This revision says how an Act's signed parts carry a dual key's signatures.
+
+- **The seal.**
+- **In-force statements.**
+- **Testimony.**
+- **Consents not made by passkey.**
+
+A part signed by a dual key carries both signatures over the bytes this specification already
+defines, and is accepted only if both verify. It also admits `ES384` and `ES512` wherever `ES256` is
+admitted.
+
+An Act whose keys are all classical is verified exactly as under 0.9.0.
+
+## 1. Suites (amended, normative)
+
+| Part | `algorithm` | When the signer is a dual key |
+|---|---|---|
+| Seal (`seal.signature_algorithm`) | `Ed25519`, `ES256`, `ES384`, `ES512` | `pq_signature_algorithm`: `ML-DSA-87` |
+| In-force statement | `Ed25519`, `ES256`, `ES384`, `ES512` | `pq_algorithm`: `ML-DSA-87` |
+| Testimony | `Ed25519`, `ES256`, `ES384`, `ES512` | `pq_algorithm`: `ML-DSA-65` or `ML-DSA-87` |
+| Consent | `Ed25519`, `ES256`, `ES384`, `ES512`, `WebAuthn-ES256` | `pq_algorithm`: `ML-DSA-65` or `ML-DSA-87` |
+
+ML-DSA is never the only signature on a part. `ES384` and `ES512` signatures are low-S (NOMOS-SPEC-010
+§4.1), for the reason §3 gives for `ES256`: testimony signatures are inside the binding digest.
+
+## 2. Dual signatures on a part (new, normative)
+
+**Which key signed.** A part's signing key is resolved through the chain exactly as before
+(NOMOS-SPEC-007 rev. 1.12.0 §4.2a). The resolution says whether that key is dual: the root itself,
+or a certificate its parent signed with both keys.
+
+**A dual signer.** The part carries, beside its `algorithm` and `signature`:
+
+| Part | Fields |
+|---|---|
+| Seal | `pq_kid` (the ML-DSA key's id), `pq_signature_algorithm`, `pq_signature` |
+| In-force statement, testimony, consent | `pq_algorithm`, `pq_signature` |
+
+`pq_signature` is over exactly the bytes `signature` is over:
+- for the seal, `JCS({ hash, signed_by })` (NOMOS-SPEC-001 §8.3);
+- for testimony, §3.2;
+- for consent, §4.2;
+- for the in-force statement, §5.4.
+
+The part is valid only if:
+1. both signatures verify, `signature` under the classical key and `pq_signature` under the ML-DSA
+   key, each with its own suite;
+2. the seal's `pq_kid` is the ML-DSA key's id;
+3. the ML-DSA suite is one the table in §1 admits for that part. Otherwise the reason is `pq_level`.
+
+**A classical signer.** A part that carries `pq_signature`, `pq_algorithm`, `pq_signature_algorithm`
+or `pq_kid` is invalid (`unexpected_pq_signature`). A part has one valid form. A stray field would
+change the testimony digest (§4.3) without changing a fact.
+
+**Under a dual root.** A classical key that seals or signs an in-force statement is refused with
+`dual_required` (NOMOS-SPEC-007 rev. 1.12.0 §3.9). Testimony and consents may be classical.
+
+**Reporting.** A failure reports the part's existing decision with the reason:
+- the seal: `SEAL_INVALID`;
+- testimony: `TESTIMONY_INVALID`;
+- a consent: `CONSENT_INVALID`;
+- an in-force statement: `VERSION_UNVERIFIED`.
+
+The reason is one of:
+- `dual_signature_required`, when a dual signer's part lacks a field;
+- `unexpected_pq_signature`;
+- `dual_required`;
+- `pq_level`;
+- the NOMOS-SPEC-010 reason of the signature that failed, classical first.
+
+## 3. The testimony digest (§4.3, clarified)
+
+The testimony digest covers each testimony statement whole, `pq_algorithm` and `pq_signature`
+included. ML-DSA is designed to be strongly unforgeable (NOMOS-SPEC-010 §4.2), so no one but the
+witness can produce a second valid `pq_signature` for the same statement. The digest is as stable
+as with low-S ECDSA. A witness that signs again produces a different statement. Hedged ML-DSA
+signatures differ on each signing, as two signatures made at different times always could.
+
+## 4. Discovery (NOMOS-SPEC-009 0.4.0)
+
+A relying party that implements this revision advertises `dual_signatures: true`. It also lists
+the suites it verifies in `signature_suites`, and it may pin dual roots in `roots`. A carrier
+presents an Act with dual parts only to a relying party that advertises `dual_signatures`.
+
+## 5. Size
+
+A seal signed by a dual key carries a 4,627-byte ML-DSA-87 signature (6,172 base64 characters). An
+Act with a chain of three dual certificates, two dual testimony statements and one passkey consent
+is about 45 KB without the artifact, well inside `max_act_bytes` (1 MiB, NOMOS-SPEC-009).
+
+## Vectors
+
+[`act-vectors/dual-vectors.json`](../../act-vectors/dual-vectors.json), generated by
+`generate_dual.py` and checked by `check.py`. Its cases:
+
+- an Act whose seal, in-force statement and testimony are signed by dual keys, accepted;
+- the same Act with its seal's `pq_signature` removed;
+- the same Act with its seal's `pq_signature` forged;
+- the same Act with its testimony's `pq_signature` removed, or forged;
+- a classical witness under a dual root, accepted;
+- a passkey consent under a dual root, accepted;
+- a classical sealing key under a dual root, refused;
+- a stray `pq_signature` on a classical part, refused;
+- `ML-DSA-65` on a seal, refused.
+
+`vectors.json`, `multi-authority-vectors.json` and `gate-vectors.json` are unchanged.
+
+## Changelog
+
+- **0.10.0** — Dual signatures on the seal, in-force statements, testimony and consents
+  (RFC-0002). `ES384` and `ES512` admitted.

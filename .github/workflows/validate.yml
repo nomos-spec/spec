@@ -94,9 +94,16 @@ jobs:
         run: |
           python check.py gate-vectors.json
           python generate_gates.py pub_lending_v1.nomos | cmp - gate-vectors.json
+      - name: SPEC-008 rev. 0.10.0 vectors (Acts signed by dual keys), checked and reproduced byte for byte
+        working-directory: act-vectors
+        run: |
+          python check.py dual-vectors.json
+          python generate_dual.py pub_lending_v1.nomos | cmp - dual-vectors.json
 
       - name: SPEC-007 rev. 1.11 chain vectors (every listed order)
         run: python chain-of-trust-vectors/python/check_19.py chain-of-trust-vectors/vectors-1.11.json
+      - name: SPEC-007 rev. 1.12 dual-key vectors (every listed order)
+        run: python chain-of-trust-vectors/python/check_19.py chain-of-trust-vectors/vectors-1.12.json
       - name: SPEC-007 rev. 1.10 revocation-source vectors
         run: python chain-of-trust-vectors/python/check_revocations.py chain-of-trust-vectors/revocation-vectors-1.10.json
       - name: SPEC-007 vectors and revocation mutants reproduce byte for byte
@@ -104,6 +111,7 @@ jobs:
         run: |
           python generate_19.py | cmp - vectors-1.9.json
           python generate_111.py | cmp - vectors-1.11.json
+          python generate_112.py | cmp - vectors-1.12.json
           python mutants_revocations.py revocation-vectors-1.10.json | cmp - revocation-mutants-1.10.json
 
       - name: SPEC-014 0.4.0 registrar-log vectors (Python reference)

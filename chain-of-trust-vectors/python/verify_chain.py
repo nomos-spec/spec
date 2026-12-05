@@ -48,7 +48,7 @@ def verify_chain(artifact: Any, key_certs: Any, root_pem: str, now: datetime,
     if r["decision"] != "RESOLVED": return r
     # §4.2 step 3: the seal. The resolved key is the same on every candidate path (its kid is its
     # hash), so the seal is checked once, after the path is chosen.
-    failure = chain.seal_failure(artifact, r["key"])
+    failure = chain.seal_failure(artifact, r)   # rev. 1.12: the resolution says whether the key is dual
     if failure: return failure
 
     # §5.5 confidence, weakest link

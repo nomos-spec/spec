@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the NOMOS-SPEC-007 rev. 1.9 vectors through the Python reference, in every listed order.
+"""Run the NOMOS-SPEC-007 rev. 1.9, 1.11 and 1.12 vectors through the Python reference, in every listed order.
 
     python3 check_19.py ../vectors-1.9.json
 """
@@ -15,6 +15,11 @@ def run(case, pool, root_pem, now):
     if case["purpose"] == "artifact":
         return verify_chain(case["artifact"], pool, root_pem, now,
                             revoked_kids=set(case.get("revoked_kids", [])), revoked_certs=set(case.get("revoked_certs", [])))
+    if case["purpose"] == "revocation_list":
+        # rev. 1.12 §5: a list's statements count, or are ignored, under the dual rules
+        r = chain.verify_revocation_list(case["revocation_list"], root_pem, now, pool)
+        return {"decision": r["decision"], "revoked_kid": ",".join(r.get("revoked_kids", [])) or None,
+                "reason_code": ",".join(i["reason"] for i in r.get("ignored", [])) or None}
     st = case["statement"]
     bad = chain.check_pool(pool)
     if bad: return {"decision": "MALFORMED", "reason_code": bad}
@@ -31,7 +36,8 @@ passed = failed = 0
 for case in v["cases"]:
     bad = []
     for order in case["orders"]:
-        got = run(case, [case["key_certs"][i] for i in order], v["root_public_key_pem"], now)
+        # rev. 1.12: a case may pin its own root, classical (a PEM) or dual (an object, §4.1)
+        got = run(case, [case["key_certs"][i] for i in order], case.get("root", v["root_public_key_pem"]), now)
         diffs = {k: (case["expected"].get(k), got.get(k)) for k in FIELDS if case["expected"].get(k) != got.get(k)}
         if diffs: bad.append((order, diffs))
     if bad:
