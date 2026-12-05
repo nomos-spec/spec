@@ -1,9 +1,9 @@
 # NOMOS-SPEC-014: Resolution
 
-**Status:** Active (as of 0.3.0). The 0.4.0 additions (§2.1–§2.5, §3.4, §8's registrar attacks) are Draft until an independent implementation passes their vectors
-**Version:** 0.4.0
+**Status:** Active (as of 0.3.0). The 0.4.0 and 0.5.0 additions (§2.1–§2.5, §3.4, §8's registrar attacks) are Draft until an independent implementation passes their vectors
+**Version:** 0.5.0
 **Proposed:** 2026-11-11
-**Revised:** 2026-11-13 (0.4.0: deferral, and registrars run by the institutions themselves: delegation by recognition, key rotation, per-log heads under either suite, the HTTP binding, discovery by DNS; 0.3.0: context fidelity; see §10)
+**Revised:** 2026-12-05 (0.5.0: every classical suite and dual registrar keys, §2.1–§2.2); 2026-11-13 (0.4.0: deferral, and registrars run by the institutions themselves: delegation by recognition, key rotation, per-log heads under either suite, the HTTP binding, discovery by DNS; 0.3.0: context fidelity; see §10)
 **Active since:** 2026-11-13 — a second, independent resolver passed every published 0.3.0 vector (§10)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001, NOMOS-SPEC-006, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-010, NOMOS-SPEC-013
@@ -99,7 +99,10 @@ A head is `{ log, size, hash, at, algorithm, kid, signature }`. The signature is
 registrar's log cannot be presented as another's, even under a key both share.
 
 The suite is fixed by the verifying key, never by the head: an Ed25519 key verifies `Ed25519`
-signatures and a P-256 key verifies `ES256` signatures (NOMOS-SPEC-010 §3). A head whose
+signatures, a P-256 key `ES256`, a P-384 key `ES384` and a P-521 key `ES512` (NOMOS-SPEC-010 §3;
+P-384 and P-521 from 0.5.0). When the key in force is dual (0.5.0), the head also carries
+`pq_algorithm` and `pq_signature` over the same bytes, and both MUST verify (NOMOS-SPEC-010 §6a:
+`dual_signature_required`, `pq_level`, `unexpected_pq_signature`). A head whose
 `algorithm` names any other suite MUST be refused (`algorithm_mismatch`); a verifier MUST NOT
 choose the verification algorithm from the head. Registrars whose keys live in a hardware
 security module or cloud key service MAY therefore use either suite.
@@ -114,12 +117,16 @@ chain extends it. Entries after the head's size are not vouched for and MUST be 
 
 | `kind` | `name` | `entry` | Meaning |
 | --- | --- | --- | --- |
-| `key` | the new key's kid | `{ public_key_pem, signature }` | from this entry on, heads are signed by this key |
+| `key` | the new key's kid | `{ public_key_pem, signature }`, and when the new key is dual `pq_algorithm` and `pq_public_key_pem` (0.5.0); when the key in force is dual, also `pq_signature` | from this entry on, heads are signed by this key |
 
 `signature` is made by the key in force before the entry, under that key's suite, over the JCS of
 `{ log, seq, prev_hash, kid, public_key_pem }` (this entry's own `seq` and `prev_hash`, the new
-kid and its public key). The new key MUST be an Ed25519 or P-256 key in the canonical encoding of
-NOMOS-SPEC-010 §3.1 whose kid is `name`.
+kid and its public key), extended with `pq_algorithm` and `pq_public_key_pem` when the new key is
+dual. When the key in force is dual, `pq_signature` is its ML-DSA signature over the same bytes,
+and both MUST verify (NOMOS-SPEC-010 §6a). The new key MUST be an `Ed25519`, P-256, P-384 or P-521
+key in the canonical encoding of NOMOS-SPEC-010 §3.1 whose kid is `name`; a dual new key's ML-DSA
+key MUST be in the canonical encoding of §3.1 for its `pq_algorithm`. A rotation from a dual key to
+a classical one is allowed and is an act of both halves of the dual key.
 
 A verifier walks the vouched entries in order, starting from the pinned key. If a `key` entry
 introduced the pinned key, the walk starts after that entry; otherwise it starts at genesis. At
@@ -426,6 +433,13 @@ independent implementation agreeing on every vector — was met for 0.3.0 on 202
 recorded in §10; the 0.4.0 additions await theirs.
 
 ## 10. Changes
+
+**0.5.0 (2026-12-05).** Every classical suite of NOMOS-SPEC-010 for registrar keys (`ES384` and
+`ES512` beside `Ed25519` and `ES256`), and dual registrar keys: a head or key entry signed by a dual
+key carries both signatures and needs both (NOMOS-SPEC-010 §6a); a `key` entry can introduce a dual
+key (`pq_algorithm`, `pq_public_key_pem`, both signed into the entry). Draft, like 0.4.0's
+additions. Vectors: `detached-vectors/vectors.json`, `registrar_*` cases. 0.4.0 logs verify
+unchanged.
 
 **0.4.0 (2026-11-13).** Deferral, and registrars run by the institutions themselves:
 

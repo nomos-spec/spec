@@ -1,7 +1,7 @@
 # NOMOS-SPEC-004: Composable Artifacts and Third-Party Attestations
 
 **Status:** Active
-**Version:** 1.4.0
+**Version:** 1.5.0
 **Extends:** NOMOS-SPEC-001 v2.0.0, NOMOS-SPEC-002 v1.2.0, NOMOS-SPEC-003 v1.3.1
 **Published:** 2026-07-13
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
@@ -147,9 +147,11 @@ authority. They live in a top-level `attestations` array, sibling to `seal`.
   "statement":  "Reviewed and approved for AY2026",
   "artifact_hash":    "a3f9c1d2e4b5…",   // MUST equal the artifact's seal.hash
   "artifact_version": "1.2.0",
-  "algorithm":  "Ed25519",
+  "algorithm":  "Ed25519",               // or ES256, ES384, ES512 (1.5.0)
   "kid":        "…",                     // attester public-key id
-  "signature":  "…",                     // base64 Ed25519 over the canonical payload
+  "signature":  "…",                     // base64, under `algorithm`, over the canonical payload
+  // when the attester key is dual (1.5.0, NOMOS-SPEC-010 §6a):
+  // "pq_algorithm": "ML-DSA-87", "pq_signature": "…"
   "attested_at":"2026-07-13T00:00:00Z",
   "revoked_at": null
 }
@@ -159,8 +161,8 @@ authority. They live in a top-level `attestations` array, sibling to `seal`.
 
 The signature is over `JCS({ artifact_hash, artifact_version, attester,
 statement, attested_at })` — and nothing else. `algorithm`, `kid`, `signature`,
-and `revoked_at` describe or annotate the signature and MUST NOT be part of the
-signed message. Signer and verifier MUST reconstruct these bytes identically; a
+`pq_algorithm`, `pq_signature` and `revoked_at` describe or annotate the signature
+and MUST NOT be part of the signed message. Signer and verifier MUST reconstruct these bytes identically; a
 producer MUST persist the exact `attested_at` string that was signed.
 
 ### 2.4 Binding and verification
@@ -168,7 +170,11 @@ producer MUST persist the exact `attested_at` string that was signed.
 An attestation is **bound** to a version iff `attestation.artifact_hash` equals
 that artifact's `seal.hash`. A verifier MUST check **both**:
 
-1. **signature** — `Ed25519.verify(payload, signature, attester_public_key)`;
+1. **signature** — `signature` verifies over the payload under the attester key's
+   suite (NOMOS-SPEC-010: `Ed25519`, `ES256`, `ES384` or `ES512`, the suite fixed by
+   the key, `algorithm` MUST match it), and, when the attester key is dual, so does
+   its ML-DSA signature (NOMOS-SPEC-010 §6a: `dual_signature_required`, `pq_level`,
+   `unexpected_pq_signature`);
 2. **binding** — `artifact_hash == seal.hash`.
 
 The binding check prevents replaying a genuine attestation onto a different
@@ -215,3 +221,12 @@ supports attestations MUST exclude `attestations` from the seal hash (§2.1).
 - **Replay.** The binding check (§2.4) is mandatory precisely because a signed
   attestation is portable; without it, a valid attestation for version A could
   be presented alongside version B.
+
+## Changelog
+
+- **1.5.0** — Attestations accept every classical suite of NOMOS-SPEC-010 (`ES256`, `ES384`,
+  `ES512` beside `Ed25519`), the suite fixed by the attester key. A dual attester key adds
+  `pq_algorithm` and `pq_signature` over the same payload, and both must verify (NOMOS-SPEC-010
+  §6a). Vectors: `detached-vectors/vectors.json`, `attestation_*` cases. Attestations under 1.4.0
+  verify unchanged.
+- **1.4.0** — Current text before this changelog was added.

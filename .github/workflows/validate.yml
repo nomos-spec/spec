@@ -118,6 +118,13 @@ jobs:
         run: python resolution-vectors/check_registrar_logs.py resolution-vectors/registrar-logs.json
       - name: SPEC-014 registrar-log vectors reproduce byte for byte
         run: python resolution-vectors/generate_registrar_logs.py | cmp - resolution-vectors/registrar-logs.json
+      - name: SPEC-010 0.4.0 §6a detached-signature vectors (Python reference)
+        run: python detached-vectors/check.py
+      - name: SPEC-010 0.4.0 §6a detached-signature vectors reproduce byte for byte
+        run: |
+          cp detached-vectors/vectors.json /tmp/detached-before.json
+          python detached-vectors/generate.py
+          cmp detached-vectors/vectors.json /tmp/detached-before.json
 
       - name: Lean-oracle vectors through the Python reference
         run: python oracle-vectors/check.py oracle-vectors/vectors.json
@@ -174,6 +181,8 @@ jobs:
 
       - name: SPEC-005 signed query-statement vectors
         run: node query-statement-vectors/check.mjs
+      - name: SPEC-010 0.4.0 §6a detached-signature vectors (independent Node checker)
+        run: node detached-vectors/check.mjs
 
       - name: SPEC-007 vectors through the TypeScript prototype
         run: |

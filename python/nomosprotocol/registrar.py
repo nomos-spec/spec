@@ -17,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from . import detached as D
 from . import suites as S
 from .jcs import jcs, sha256_hex
 
@@ -41,7 +42,7 @@ def suite_for_key(pem: Any) -> Optional[str]:
     ktype, _, reason = S.load_key(pem)
     if reason:
         return None
-    return "Ed25519" if ktype == "Ed25519" else "ES256"
+    return {"Ed25519": "Ed25519", "P-256": "ES256", "P-384": "ES384", "P-521": "ES512"}.get(ktype)
 
 
 def head_payload(head: Dict[str, Any], log: str) -> bytes:
@@ -71,7 +72,7 @@ def verify_chain(entries: List[Dict[str, Any]]) -> Tuple[bool, Dict[int, str], s
     return True, hash_at, ""
 
 
-def verify_registrar_log(entries: List[Dict[str, Any]], head: Dict[str, Any], public_key_pem: str, now: str,
+def verify_registrar_log(entries: List[Dict[str, Any]], head: Dict[str, Any], public_key_pem: Any, now: str,
                          max_head_age_seconds: int, previous: Optional[Dict[str, Any]] = None,
                          log: str = PLATFORM_LOG) -> Dict[str, Any]:
     def fail(reason: str, detail: str) -> Dict[str, Any]:
@@ -88,38 +89,40 @@ def verify_registrar_log(entries: List[Dict[str, Any]], head: Dict[str, Any], pu
     if "log" in head and head["log"] != log:
         return fail("wrong_log", f"the head is for log {head['log']!r}, not {log!r}")
 
-    pinned_suite = suite_for_key(public_key_pem)
-    if pinned_suite is None:
-        return fail("wrong_key", "the pinned key is not an Ed25519 or P-256 key in canonical form")
-    pinned_kid = S.compute_kid(public_key_pem)
+    # 0.5.0: the pin is a PEM (classical key) or {public_key_pem, pq_algorithm, pq_public_key_pem} (dual key).
+    key = dict(public_key_pem) if isinstance(public_key_pem, dict) else {"public_key_pem": public_key_pem}
+    if suite_for_key(key.get("public_key_pem")) is None:
+        return fail("wrong_key", "the pinned key is not an Ed25519, P-256, P-384 or P-521 key in canonical form")
+    pinned_kid = S.compute_kid(key["public_key_pem"])
     vouched = entries[:size]
     start = 0
     for i, e in enumerate(vouched):
         if e.get("kind") == "key" and e.get("name") == pinned_kid:
             start = i + 1
             break
-    pem = public_key_pem
     for e in vouched[start:]:
         if e.get("kind") != "key":
             continue
         new = (e.get("entry") or {}).get("public_key_pem")
         if not isinstance(new, str) or suite_for_key(new) is None or S.compute_kid(new) != e.get("name"):
             return fail("rotation_invalid", f"entry {e['seq']}: the new key is not canonical or its kid differs")
-        good, _ = S.verify(suite_for_key(pem), pem, rotation_payload(log, e["seq"], e["prev_hash"], e["name"], new),
-                           {"signature": (e.get("entry") or {}).get("signature")})
+        # 0.5.0: signed by the key in force under NOMOS-SPEC-010 §6a (both halves when it is dual)
+        good, why = D.verify_object("registrar_key_entry", e, key, log)
         if not good:
-            return fail("rotation_invalid", f"entry {e['seq']}: the rotation is not signed by the key in force")
-        pem = new
+            return fail("rotation_invalid", f"entry {e['seq']}: the rotation is not signed by the key in force ({why})")
+        key = D.key_entry_new_key(e)
 
+    pem = key["public_key_pem"]
     kid = S.compute_kid(pem)
     if head.get("kid") != kid:
         return fail("wrong_key", f"the head is signed by {head.get('kid')}, not the key in force {kid}")
     suite = suite_for_key(pem)
     if "algorithm" in head and head["algorithm"] != suite:
         return fail("algorithm_mismatch", f"the head names {head['algorithm']!r}; the key in force verifies {suite} only")
-    good, _ = S.verify(suite, pem, head_payload(head, log), {"signature": head.get("signature")})
+    good, why = D.verify_detached(head_payload(head, log), {**head, "algorithm": suite}, key)
     if not good:
-        return fail("bad_signature", "the head signature does not verify under the key in force")
+        return fail(why if why in ("dual_signature_required", "pq_level", "unexpected_pq_signature") else "bad_signature",
+                    f"the head signature does not verify under the key in force ({why})")
     t_head, t_now = _ts(head.get("at")), _ts(now)
     if t_head is None:
         return fail("head_stale", "the head carries no time")
@@ -130,7 +133,8 @@ def verify_registrar_log(entries: List[Dict[str, Any]], head: Dict[str, Any], pu
         return fail("head_stale", f"the head is {round(age)} s old; the bound is {max_head_age_seconds} s")
     if previous and hash_at.get(previous.get("size")) != previous.get("hash"):
         return fail("history_rewritten", "the head kept earlier is not part of this log")
-    return {"ok": True, "size": len(entries), "head": {"size": size, "hash": head["hash"], "at": head["at"], "kid": kid}, "public_key_pem": pem}
+    return {"ok": True, "size": len(entries), "head": {"size": size, "hash": head["hash"], "at": head["at"], "kid": kid}, "public_key_pem": pem,
+            **({"pq_algorithm": key["pq_algorithm"], "pq_public_key_pem": key["pq_public_key_pem"]} if key.get("pq_public_key_pem") else {})}
 
 
 def fold_registrar_log(entries: List[Dict[str, Any]], registrar_id: str, certified_scope: str = "always",

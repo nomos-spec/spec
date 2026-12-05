@@ -1,7 +1,7 @@
 # NOMOS-SPEC-010: Signature Suites
 
 **Status:** Draft
-**Version:** 0.3.0
+**Version:** 0.4.0
 **Proposed:** 2026-10-26 (RFC-0001, accepted)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 **Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are to be adopted by the specifications that define each object, as proposed in RFC-0002 (dual signatures)
@@ -236,6 +236,46 @@ are supported by common KMS and HSM interfaces, ML-DSA by a growing number of th
 `WebAuthn-ES256` keys never leave the authenticator. A registry entry is not a claim that every
 custody product offers it; a signer chooses a suite its custody supports.
 
+## 6a. Dual signatures on detached objects (normative, 0.4.0)
+
+RFC-0002 gave seals, certificates, Act statements and revocations two signatures when the key that
+signs them is dual. This section gives every other signed NOMOS object the same rule, so a
+specification adopts it by naming this section instead of restating it. It applies to any object
+that carries a detached signature: an `algorithm`, a key id and a signature over the JCS of a
+payload that excludes them (NOMOS-SPEC-004 attestations, NOMOS-SPEC-005 query statements,
+NOMOS-SPEC-013 catalogues, NOMOS-SPEC-014 heads and key entries, and any later object).
+
+**A dual key.** A dual key is a classical key (`Ed25519`, `ES256`, `ES384` or `ES512`) and an ML-DSA
+key held together and named by the classical key's kid. Where a signer publishes its keys (for
+example `/.well-known/nomos-signing-keys`, NOMOS-SPEC-001 §8.4), a dual key's entry carries
+`pq_algorithm` (`ML-DSA-65` or `ML-DSA-87`) and `pq_public_key_pem` beside the classical key. A key
+id never changes meaning: a key is dual from its first publication or never (a dual key is always
+a new key, RFC-0002 §11).
+
+**Producing.** A dual key signs the payload with both halves. The object carries, beside its
+classical signature, `pq_algorithm` and the ML-DSA signature over the same payload bytes. The
+ML-DSA signature member is `pq_signature`, or `pq_value` in an object whose classical signature
+member is named `value` (NOMOS-SPEC-005). The payload excludes every signature member, classical
+and ML-DSA alike: where a specification says the signature is over the object without `algorithm`,
+`kid` and `signature`, the payload also excludes `pq_algorithm` and `pq_signature`.
+
+**Verifying.** The verifying key decides what is required, never the object:
+
+1. Resolve the key id to the key the verifier trusts for it. Verify the classical signature under
+   the classical key's suite (§2–§4).
+2. If that key is dual, the object MUST carry `pq_algorithm` equal to the key's published
+   `pq_algorithm` and an ML-DSA signature that verifies under the key's ML-DSA public key over the
+   same payload. A missing ML-DSA signature is `dual_signature_required`; a different
+   `pq_algorithm` is `pq_level`; a signature that does not verify is `bad_signature`.
+3. If that key is classical, an object that carries `pq_algorithm` or an ML-DSA signature is
+   refused: `unexpected_pq_signature`. A verifier MUST NOT ignore the extra members, or a stripped
+   or added half would go unnoticed in a later reading.
+
+An object signed by a dual key is valid only when both signatures verify. Removing the ML-DSA
+signature does not turn it into a valid classical object, because the verifier, not the object,
+knows the key is dual. A specification MAY require `ML-DSA-87` for a purpose (NOMOS-SPEC-007 rev.
+1.12.0 does for keys that certify, seal or revoke); otherwise either level is accepted.
+
 ## 7. Errors
 
 A specification that verifies a signature reports failure in its own terms (for example
@@ -253,6 +293,9 @@ defines, and a consuming specification MUST pass them through unchanged.
 | `challenge_mismatch` | The WebAuthn challenge does not commit to this payload |
 | `user_not_verified` | The user-present or user-verified flag is not set |
 | `bad_signature` | The signature does not verify |
+| `dual_signature_required` | The key is dual and the object lacks its ML-DSA signature (§6a) |
+| `pq_level` | The object's `pq_algorithm` is not the dual key's published level (§6a) |
+| `unexpected_pq_signature` | The key is classical and the object carries an ML-DSA signature (§6a) |
 
 ## 8. Conformance
 
@@ -290,6 +333,12 @@ published seeds; they MUST NOT be used as trust material.
   a signature is a valid signature by a key.
 
 ## Changelog
+
+- **0.4.0** — §6a: one rule for dual signatures on every detached signed object (attestations,
+  query statements, catalogues, registrar heads and key entries): a dual key adds `pq_algorithm`
+  and `pq_signature` (`pq_value` beside `value`) over the same payload, the verifying key decides
+  whether both are required, and three reasons are added to §7. Vectors in
+  `detached-vectors/vectors.json`. Suites and earlier vectors unchanged.
 
 - **0.3.0** — Four suites: `ES384` and `ES512` (ECDSA on P-384 and P-521, low-S, P1363), and
   `ML-DSA-65` and `ML-DSA-87` (FIPS 204 pure ML-DSA, empty context, RFC 9881 key encoding). §3.1

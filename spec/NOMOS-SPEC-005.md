@@ -1,7 +1,7 @@
 # NOMOS-SPEC-005: Public Query Extension
 
 **Status:** Draft
-**Version:** 1.6.0
+**Version:** 1.7.0
 **Extends:** NOMOS-SPEC-001 v2.0.0
 **Published:** 2026-07-22
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
@@ -221,6 +221,9 @@ publishes (NOMOS-SPEC-001 §8.1; NOMOS-SPEC-010 suites), and return it with the 
 - `evaluator_version` names the evaluation semantics that produced the verdict. A runtime MUST change
   it whenever the same artifact and facts could get a different verdict or deciding rule, so that a
   permanent transcript is never read as how the authority answers today.
+- `algorithm` is the suite of the published key (NOMOS-SPEC-010: `Ed25519`, `ES256`, `ES384` or
+  `ES512`). When that key is dual (1.7.0), `signature` also carries `pq_algorithm` and `pq_value`,
+  the key's ML-DSA signature over the same bytes, and a holder verifies both (NOMOS-SPEC-010 §6a).
 - The statement MUST be stored exactly as signed, and returned unchanged by §2.1.
 - A transcript minted before a runtime signed statements MUST NOT be signed afterwards: that would
   attest to stored data nobody signed when it was decided. Such a transcript has `signature: null`.
@@ -229,12 +232,15 @@ A holder checks a transcript in three steps, with the published key alone:
 1. recompute `audit_hash` (§2.2);
 2. compare each field the transcript shows with the statement (`rules_evaluated` through its
    digest), naming any that differ;
-3. verify `value` over the JCS of `statement` with the key whose id is `kid`.
+3. verify `value` over the JCS of `statement` with the key whose id is `kid`, and `pq_value` too
+   when that key is dual. A missing `pq_value` under a dual key, or one present under a classical
+   key, fails the check (NOMOS-SPEC-010 §6a).
 
 The signature shows who decided what, and when. It does not show that the artifact's rules give
 this verdict for these facts: that is a re-evaluation, with the evaluator the statement names.
 
-Test vectors: `query-statement-vectors/` (seven cases, a dependency-free checker).
+Test vectors: `query-statement-vectors/` (seven cases, a dependency-free checker), and the
+`query_statement_*` cases of `detached-vectors/vectors.json` for suites and dual keys (1.7.0).
 
 ### 2.3 Non-existent or unpublished queries
 
@@ -451,3 +457,9 @@ is unaffected by this document's existence.
 - **Unguessable `query_id`.** Since transcript retrieval (§2) requires no
   authentication, `query_id` is the only access control on a specific
   transcript. It MUST have sufficient entropy that enumeration is infeasible.
+
+## Changelog
+
+- **1.7.0** — §2.4: a statement is signed under the published key's suite (any classical suite of
+  NOMOS-SPEC-010), and a dual key adds `pq_algorithm` and `pq_value` over the same bytes; both
+  must verify (NOMOS-SPEC-010 §6a). Statements under 1.6.0 verify unchanged.
