@@ -149,7 +149,10 @@ relying party or by a registrar it trusts:
    `{ scope, kid, public_key_pem, url, log? }`: the delegate's key, the base URL of its log
    (§2.4) and, if it is not `nomos-registrar:<name>`, its log name. A resolver that reaches the
    recognizing registrar and finds the edge's scope TRUE fetches the delegate's log from `url`,
-   verifies it under `public_key_pem` (§2.1, §2.2) and folds it. The delegate's certified scope
+   verifies it under `public_key_pem` (§2.1, §2.2) and folds it. When the delegate's key is dual
+   (0.5.0), the entry also carries `pq_algorithm` and `pq_public_key_pem`, and the delegate's heads
+   and rotations are verified under both halves (NOMOS-SPEC-010 §6a). A pin of a dual key likewise
+   names both halves. The delegate's certified scope
    is the conjunction of the edge's scope and the recognizing registrar's own certified scope;
    where several reached edges name the same delegate, it is their disjunction. Delegation can
    therefore never widen: a delegate contributes law only where its recognizer's certificate
