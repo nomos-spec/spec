@@ -1,6 +1,6 @@
 # The NOMOS specifications
 
-All fifteen, whatever their status. Each file states its own status, version and date; this index
+All sixteen, whatever their status. Each file states its own status, version and date; this index
 is a convenience and the files are authoritative.
 
 | Spec | Title | Status | Version |
@@ -11,10 +11,10 @@ is a convenience and the files are authoritative.
 | [NOMOS-SPEC-004](NOMOS-SPEC-004.md) | Composable Artifacts and Third-Party Attestations | Active | 1.5.0 |
 | [NOMOS-SPEC-005](NOMOS-SPEC-005.md) | Public Query Extension | Draft | 1.7.0 |
 | [NOMOS-SPEC-006](NOMOS-SPEC-006.md) | Artifact Revocation | Active | 1.7.0 |
-| [NOMOS-SPEC-007](NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates | Draft | 1.7.0 |
-| [NOMOS-SPEC-008](NOMOS-SPEC-008.md) | Act Binding | Draft | 0.7.0 |
+| [NOMOS-SPEC-007](NOMOS-SPEC-007.md) | Chain-of-Trust Key Certificates | Active | 1.7.0 |
+| [NOMOS-SPEC-008](NOMOS-SPEC-008.md) | Act Binding | Active | 0.7.0 |
 | [NOMOS-SPEC-009](NOMOS-SPEC-009.md) | Discovery and Submission | Draft | 0.4.0 |
-| [NOMOS-SPEC-010](NOMOS-SPEC-010.md) | Signature Suites | Draft | 0.4.0 |
+| [NOMOS-SPEC-010](NOMOS-SPEC-010.md) | Signature Suites | Active | 0.4.0 |
 | [NOMOS-SPEC-011](NOMOS-SPEC-011.md) | Tool Bindings | Draft | 0.1.0 |
 | [NOMOS-SPEC-012](NOMOS-SPEC-012.md) | Enforcement Points | Draft | 0.1.0 |
 | [NOMOS-SPEC-013](NOMOS-SPEC-013.md) | Authority Registries | Draft | 0.2.0 |
@@ -26,6 +26,8 @@ is a convenience and the files are authoritative.
 of NOMOS-SPEC-007 (1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0). It also keeps a short pointer at each place a
 specification used to live, so older links still lead somewhere.
 
-NOMOS-SPEC-007 onward stay Drafts until an independent implementation passes their vectors; see
+NOMOS-SPEC-007 onward stay Drafts until an independent implementation passes their vectors.
+NOMOS-SPEC-014 left Draft that way on 2026-11-13, and NOMOS-SPEC-007, 008 and 010 on 2026-12-23; each file
+says exactly which version is Active and which additions are still Draft. See
 [How the specifications change](../README.md#how-the-specifications-change) and
 [`IMPLEMENTING.md`](../IMPLEMENTING.md).

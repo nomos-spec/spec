@@ -478,6 +478,7 @@ Scope of the independence claim, stated precisely: the SPEC-014 resolution algor
 independent construction; the SPEC-008 condition evaluator beneath it derives from this
 repository's published Python reference (`python/nomosprotocol/act.py`), which is why
 NOMOS-SPEC-008's own Draft-exit remains open ([#32](https://github.com/nomos-spec/spec/issues/32)).
+(It closed on 2026-12-23, when an independent verifier passed SPEC-008's vectors.)
 
 **0.3.0 (2026-11-12).** Context fidelity (CF): the last self-description. C5 stopped the carrier
 choosing the law; the context the scopes evaluate over was still anyone's say-so, and a false

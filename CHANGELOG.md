@@ -7,6 +7,21 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-007, 008 and 010 — Active] — 2026-12-23 (The Act verified by a stranger)
+
+### Changed
+- **NOMOS-SPEC-008 Status: Draft → Active (as of 0.7.0).** The house rule, that a Draft leaves Draft only when a second, independent implementation passes its published vectors, was met for the Act. [`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier) (Rust, MIT, by 1OF1 Research, merged into the implementations table in [#60](https://github.com/nomos-spec/spec/pull/60)) answers [#32](https://github.com/nomos-spec/spec/issues/32). Its own CI fetches the vector files at commit `9be5dd1`, checks their SHA-256 and passes all 46 Act vectors and all 1,804 derived mutants field for field ([run 51115550188](https://github.com/1OF1Research/nomos-verifier/actions/runs/51115550188)). The revisions 0.8.0, 0.9.0 and 0.10.0 are not covered and stay Drafts.
+- **NOMOS-SPEC-007 Status: Draft → Active (as of 1.7.0).** The same implementation passes the 1.7.0 chain-of-trust vectors (14 cases), rev. 1.9 (37) and rev. 1.11 (41) in every listed presentation order, and the rev. 1.10 revocation-source vectors (22) and mutants (349). Rev. 1.12 (dual keys) is not covered; the revisions in `spec/drafts/` remain proposals.
+- **NOMOS-SPEC-010 Status: Draft → Active (as of 0.3.0).** The same implementation passes all 71 suite vectors of `vectors-0.3.0.json`, every ML-DSA case included. §6a (0.4.0, dual signatures on detached objects) is not covered and stays Draft.
+- What the authors verified, and what rests on the implementer's word: the eight vector files its CI pins are byte-identical to this repository's (SHA-256 recomputed); its test harness runs every case through its own verifier and compares the result with the published `expected`; the run is green. Its independence from the reference implementations is the implementer's own statement, documented in its dated build record (`record/`, 19–22 December); the code was published in one sitting, so that record, not the git history, is the evidence.
+- NOMOS-SPEC-008 extends NOMOS-SPEC-001 amendments 2.2.0 and 2.3.0, which remain in `spec/drafts/`; the rules an Act depends on from them are exercised by the vectors that passed. Folding them into NOMOS-SPEC-001 is a separate step.
+- NOMOS-SPEC-008 §10 counted 29 and then 42 cases; the file has 46, and §10 now says so.
+
+### Fixed
+- **The SPEC-008 mutant recipe is now exact** (`act-vectors/README.md`). It was given only in outline, and two operators (`widen_cert_i`, and `change_param_k` for a non-numeric value) were exact only in `mutants.py`, which a clean-room implementer should not read. Found by **1OF1 Research** while building `nomos-verifier`, and resolved by them from the specification text and the published verdicts. `mutants.json` is unchanged.
+
+---
+
 ## [Dual signatures everywhere: SPEC-010 0.4.0, SPEC-004 1.5.0, SPEC-005 1.7.0, SPEC-013 0.2.0, SPEC-014 0.5.0] — 2026-12-05
 
 ### Added

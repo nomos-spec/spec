@@ -1,8 +1,9 @@
 # NOMOS-SPEC-010: Signature Suites
 
-**Status:** Draft
+**Status:** Active (as of 0.3.0). The 0.4.0 addition (§6a, dual signatures on every detached signed object) is Draft until an independent implementation passes its vectors (`detached-vectors/`)
 **Version:** 0.4.0
 **Proposed:** 2026-10-26 (RFC-0001, accepted)
+**Active since:** 2026-12-23: a second, independent implementation passed all 71 suite vectors (§8)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 **Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are to be adopted by the specifications that define each object, as proposed in RFC-0002 (dual signatures)
 
@@ -314,6 +315,11 @@ after checking that it still verifies, so the file is byte-identical on every ru
 conformant verifier passes every vector. The keys in the vectors are test keys derived from
 published seeds; they MUST NOT be used as trust material.
 
+**Independent implementation (2026-12-23).** [`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier), a clean-room Rust
+implementation by 1OF1 Research, passes all 71 cases of `suite-vectors/vectors-0.3.0.json`, including
+every ML-DSA case, in its own CI against the file pinned by SHA-256 ([run 51115550188](https://github.com/1OF1Research/nomos-verifier/actions/runs/51115550188)). Its independence from the reference implementations is the implementer's own statement, documented in a dated build record (`record/` in its repository); its code was published in one sitting, so that record, not the git history, is the evidence. The authors checked that the vector files its CI fetches are byte-identical to this repository's, read its test harness, and confirmed that every verdict comes from its own verifier and is compared against the published `expected`. It does not
+cover §6a (`detached-vectors/`), which stays Draft.
+
 ## 9. Security considerations
 
 - **Algorithm confusion.** The suite is checked against the key's own type (§3.3), never chosen by
@@ -333,6 +339,8 @@ published seeds; they MUST NOT be used as trust material.
   a signature is a valid signature by a key.
 
 ## Changelog
+
+- **Active (2026-12-23).** Status Draft → Active as of 0.3.0, text unchanged; §6a (0.4.0) stays Draft (§8).
 
 - **0.4.0** — §6a: one rule for dual signatures on every detached signed object (attestations,
   query statements, catalogues, registrar heads and key entries): a dual key adds `pq_algorithm`
