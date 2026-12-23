@@ -75,22 +75,55 @@ purpose. Never use them as trust material.**
 | two_field_rule_names_only_the_absent_fact | INCOMPLETE | `amount > approved_limit` with only `approved_limit` missing names `approved_limit`, not `amount` |
 
 `mutants.py` derives 1,804 mutants of the 46 vectors and records the reference verdict for each, in
-`mutants.json`. Each mutant is one small change an attacker or a faulty presenter could make:
-- a dropped, tampered or relabelled statement;
-- a dropped or duplicated consent;
-- a removed or widened certificate;
-- a reversed certificate pool;
-- a changed parameter;
-- tampered rules or a relabelled seal;
-- a re-addressed Act, or the presenter asserting a fact;
-- either currency policy.
+`mutants.json`. Each mutant is one small change an attacker or a faulty presenter could make. A
+second implementation re-derives them from the recipe below and must reproduce every verdict field
+for field; only `detail`, which is free text, is excluded.
 
-A second implementation re-derives them from the recipe and must reproduce every verdict field for
-field.
+### The mutant recipe
+
+For each case, in file order, with `a` its `act`, the mutants are derived in this order. Every mutant
+keeps the case's `now`, `seen_nonces` and `revoked_artifacts`, and the case's own `currency_policy`
+(or the file's), unless stated otherwise. Indexes count from 0 in the base Act.
+
+| Mutant | Change to a copy of `a` |
+|--------|-------------------------|
+| `identity` | None |
+| `policy_record` | None; currency policy `record` |
+| `policy_statement` | None; currency policy `record_or_statement` |
+| `drop_testimony_i` | For each statement `i` in `testimony`: remove it |
+| `tamper_testimony_i` | Set statement `i`'s `value` to the string `"tampered"` |
+| `relabel_testimony_i` | Set statement `i`'s `algorithm` to `"ES256"` |
+| `drop_consent_i` | For each consent `i` in `consents`: remove it |
+| `role_consent_i` | Set consent `i`'s `role` to `"REVIEWER"` |
+| `dup_consent_i` | Append a copy of consent `i` to the end of `consents` |
+| `drop_cert_i` | For each certificate `i` in `authority.key_certs`: remove it |
+| `widen_cert_i` | Set certificate `i`'s `scope` to its current scope (the empty string if it has none) followed by `" industry:insurance"`; its signature is left as it was |
+| `reverse_pool` | Reverse `authority.key_certs` |
+| `drop_param_k` | For each key `k` of `action.params`, in the Act's order: remove it |
+| `change_param_k` | Multiply the value by 10 if it is a number (not a boolean); otherwise set it to the string `"changed"` |
+| `tamper_rules` | Set `authority.artifact.logic.decisions[0].priority` to `999` |
+| `relabel_seal` | Set `authority.artifact.seal.signature_algorithm` to `"ES256"` |
+| `readdress` | Set `relying_party` to `"elsewhere"` |
+| `presenter_claims_fact` | Set `presenter_facts` to `{"credit_score": 900}` |
+| `bad_authority` | Replace `authority` with the string `"not-an-object"` |
+
+Until 2026-12-23 this section gave the mutants only in outline, and two operators were exact only in
+`mutants.py`, code a clean-room implementer should not read: what a widened scope is, and what a
+non-numeric parameter is changed to. **1OF1 Research found this** while building
+[`nomos-verifier`](https://github.com/1OF1Research/nomos-verifier), resolved both from the
+specification text and the published verdicts, and documented how in its build record
+(`record/SLICE-7.md`). Their reading of `widen_cert_i` sets the scope to the empty string rather than
+appending a dimension; the verdicts are identical, because a changed scope breaks the certificate's
+signature (NOMOS-SPEC-007 §3.2, §3.4) before scope is evaluated. The table above now states every
+operator exactly. `mutants.json` is unchanged.
 
 All 46 cases pass in `act_verify.py` here and in `@nomosprotocol/verify`, the TypeScript verifier the
-NOMOS platform and SDK use, and the two agree on every field of all 1,804 mutants. Both are by the authors. Second-party implementations are invited — run `check.py`'s cases against
-yours and open an issue with the result.
+NOMOS platform and SDK use, and the two agree on every field of all 1,804 mutants. Both are by the
+authors. A third implementation, independent of both,
+[`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier) (Rust), passes all
+46 cases and agrees on all 1,804 mutants in its own CI; it took NOMOS-SPEC-008 out of Draft on
+2026-12-23. Further implementations are invited: run `check.py`'s cases against yours and open an
+issue with the result.
 
 ## An Act under several laws (rev. 0.8.0, Draft)
 

@@ -1,9 +1,10 @@
 # NOMOS-SPEC-007: Chain-of-Trust Key Certificates
 
-**Status:** Draft
+**Status:** Active (as of 1.7.0). The revisions in `spec/drafts/` remain proposals; an independent implementation has passed the rev. 1.9, 1.10 and 1.11 vectors as well, but not rev. 1.12 (dual keys)
 **Version:** 1.7.0
 **Extends:** NOMOS-SPEC-001 v2.1.0
 **Published:** 2026-08-27
+**Active since:** 2026-12-23: a second, independent implementation passed its vectors in every listed presentation order (§8.2)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 
 ---
@@ -41,12 +42,12 @@ semantic in one object type, despite their identical cryptographic shape, would 
 defect; this document defines a deliberate sibling object instead of a `subject` discriminator on
 the attestation object.
 
-**Status of this document.** This is a Draft, published with a complete, tested reference
-implementation, specifically to invite the thing a Draft is for: independent implementation and
-scrutiny before anything here is claimed as interoperable infrastructure. §8 states plainly what
-is and is not yet true. In particular: **this specification has exactly one implementation
-(the reference one). No claim of interoperability is made or should be inferred until a second,
-independent implementation exists.**
+**Status of this document.** Active since 2026-12-23. It was published as a Draft with a complete, tested
+reference implementation, specifically to invite the thing a Draft is for: independent
+implementation and scrutiny before anything here was claimed as interoperable infrastructure.
+Until 2026-12-23 it had exactly one implementation, and no claim of interoperability was made. A second,
+independent implementation now passes its vectors; §8 states plainly what that covers and what it
+does not.
 
 ---
 
@@ -625,10 +626,13 @@ described here beyond §3-4, which are the normative core.
 Matching NOMOS-SPEC-001 §11's and NOMOS-SPEC-006 §9.3's precedent of naming a real limitation
 plainly rather than implying it is handled:
 
-- **Single implementation.** This document is published alongside exactly one implementation —
-  the reference one (§8.3). No interoperability claim is made. This Draft exists specifically to
-  invite a second, independent one; until that exists, this remains a tested prototype with a
-  spec number, not proven interoperable infrastructure.
+- **Second implementation (met 2026-12-23).** This document was published alongside exactly one
+  implementation, the reference one (§8.3), and made no interoperability claim until a second,
+  independent one existed. [`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier), a clean-room Rust
+  implementation by 1OF1 Research, passes the 1.7.0 vectors (14 cases), rev. 1.9 (37) and rev. 1.11
+  (41) in every presentation order each case lists, and the rev. 1.10 revocation-source vectors (22)
+  and their 349 derived mutants, in its own CI against files pinned by SHA-256 ([run 51115550188](https://github.com/1OF1Research/nomos-verifier/actions/runs/51115550188)). Its independence from the reference implementations is the implementer's own statement, documented in a dated build record (`record/` in its repository); its code was published in one sitting, so that record, not the git history, is the evidence. The authors checked that the vector files its CI fetches are byte-identical to this repository's, read its test harness, and confirmed that every verdict comes from its own verifier and is compared against the published `expected`.
+  It does not cover rev. 1.12 (dual keys).
 - **Scope binds what an artifact DECLARES, not what it governs.** A scope constrains
   `meta.industry` / `meta.jurisdiction_codes` / `meta.artifact_id`, not the actual content of the
   rules. This is a property of the mechanism rather than an omission — X.509 name constraints bind

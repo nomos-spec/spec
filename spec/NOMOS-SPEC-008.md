@@ -1,9 +1,10 @@
 # NOMOS-SPEC-008: Act Binding
 
-**Status:** Draft
+**Status:** Active (as of 0.7.0). The revisions in `spec/drafts/` (0.8.0, 0.9.0, 0.10.0) remain Drafts until an independent implementation passes their vectors
 **Version:** 0.7.0
 **Extends:** NOMOS-SPEC-001 v2.2.0 with amendment 2.3.0, NOMOS-SPEC-007 rev. 1.9.0, NOMOS-SPEC-010 0.1.0
 **Proposed:** 2026-09-27
+**Active since:** 2026-12-23: a second, independent verifier passed every published 0.7.0 vector and all 1,804 derived mutants (§10)
 **Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
 
 ---
@@ -630,7 +631,7 @@ resolution and NOMOS-SPEC-010 suites.
 
 **Test vectors.** `act-vectors/vectors.json`, generated deterministically by
 `act-vectors/generate.py` from published seeds and `act-vectors/pub_lending_v1.nomos`;
-`act-vectors/check.py` runs them. Twenty-nine cases: authorization by rule; denial by rule; a presenter asserting a testimony fact; the rule
+`act-vectors/check.py` runs them. The cases include: authorization by rule; denial by rule; a presenter asserting a testimony fact; the rule
 issuer attempting to testify; a witness outside its claim set; escalation with zero, one and a
 duplicated consent; dual consent; an action altered after consent; an approver claiming a role it
 lacks; no rule matching under default deny; expiry; wrong audience; replay; stale testimony;
@@ -645,13 +646,22 @@ approver counted once; two approvers counted twice; a consent key not tied to a 
 certified as two people; a passkey consent that authorizes, one whose user was not verified, one
 whose challenge was made for another role, and one from a registration ceremony; an ES256
 witness; a passkey presented as a witness; and record-only currency with and without a record.
-Forty-two cases in all. `check.py` also builds two cases JSON cannot carry, a NaN and an infinite
+Forty-six cases in all; `act-vectors/README.md` lists every one. `check.py` also builds two cases JSON cannot carry, a NaN and an infinite
 amount.
 
 **Known gaps (disclosed).**
 
-- Both implementations (the Python reference and the hosted platform's TypeScript verifier) are by
-  the authors of this document; a second-party implementation is the condition for promotion.
+- **Independent implementation (met 2026-12-23).** Until this date both implementations, the Python
+  reference and the hosted platform's TypeScript verifier, were by the authors, and a second-party
+  implementation was the condition for promotion. [`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier) is a clean-room Rust
+  verifier by 1OF1 Research, built from this document, NOMOS-SPEC-007, NOMOS-SPEC-010,
+  `IMPLEMENTING.md` and the published vectors. Its own CI fetches the vector files at commit
+  `9be5dd1`, checks their SHA-256 and passes all 46 Act vectors and all 1,804 derived mutants field
+  for field ([run 51115550188](https://github.com/1OF1Research/nomos-verifier/actions/runs/51115550188)). Its independence from the reference implementations is the implementer's own statement, documented in a dated build record (`record/` in its repository); its code was published in one sitting, so that record, not the git history, is the evidence. The authors checked that the vector files its CI fetches are byte-identical to this repository's, read its test harness, and confirmed that every verdict comes from its own verifier and is compared against the published `expected`. It does not cover the Draft revisions 0.8.0, 0.9.0 and 0.10.0.
+- **Draft amendments underneath.** This document extends NOMOS-SPEC-001 amendments 2.2.0 and 2.3.0,
+  which are still in `spec/drafts/`. The rules an Act depends on from them (declared fact sources,
+  the unmatched outcome, consent counts, refused equal-priority escalations) are exercised by the
+  vectors the independent verifier passed; folding the amendments into NOMOS-SPEC-001 is a separate step.
 - Revocation freshness for witness and approver keys follows NOMOS-SPEC-007 §5 unchanged; freshness
   staples for statement keys are not yet specified.
 - Effects that are not state changes — sending a message, publishing a statement — need a relying
@@ -727,6 +737,11 @@ design:
 ---
 
 ## Changelog
+
+- **Active (2026-12-23).** Status Draft → Active, with the text of 0.7.0 unchanged. The exit condition in §10
+  was met by [`1OF1Research/nomos-verifier`](https://github.com/1OF1Research/nomos-verifier) (Rust, MIT, 1OF1 Research). Building it, they found that
+  the mutant recipe in `act-vectors/README.md` was given only in outline, with two operators exact
+  only in `mutants.py`; the README now states every operator exactly.
 
 - **0.6.0** — Act enforcement as infrastructure (RFC-0001 changes 4–7).
   - **Consents count by person (§4.4).** Consent keys carry an `approver` term (NOMOS-SPEC-007
