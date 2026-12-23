@@ -144,6 +144,10 @@ jobs:
 
       - name: SPEC-011 tool-binding vectors through the Python reference
         run: python binding-vectors/check.py binding-vectors/vectors.json
+      - name: SPEC-012 enforcement vectors (Python reference, reproducible)
+        run: |
+          PYTHONPATH=python python enforcement-vectors/check.py enforcement-vectors/vectors.json
+          python enforcement-vectors/generate.py | cmp - enforcement-vectors/vectors.json
 
       - name: Claude Code marketplace names the agent hook's npm package
         run: |
@@ -183,6 +187,8 @@ jobs:
         run: node query-statement-vectors/check.mjs
       - name: SPEC-010 0.4.0 §6a detached-signature vectors (independent Node checker)
         run: node detached-vectors/check.mjs
+      - name: SPEC-012 enforcement vectors (independent Node checker)
+        run: node enforcement-vectors/check.mjs enforcement-vectors/vectors.json
 
       - name: SPEC-007 vectors through the TypeScript prototype
         run: |

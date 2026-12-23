@@ -1,0 +1,1841 @@
+{
+ "_readme": "NOMOS-SPEC-012 0.2.0 enforcement-point vectors. Each section names the section of the specification it tests; see README.md for how to read each case. Compare every field of `expected` exactly.",
+ "spec": "NOMOS-SPEC-012 0.2.0",
+ "call_digests": [
+  {
+   "name": "simple",
+   "tool": "payments.refund",
+   "args": {
+    "order_id": "A-1001",
+    "amount": 250
+   },
+   "expected": "32e7bec06656a6671c81341748a2120ab2ffb3e9aed2b5c2276a89f3bc8858d6"
+  },
+  {
+   "name": "same_call_keys_in_another_order",
+   "tool": "payments.refund",
+   "args": {
+    "amount": 250,
+    "order_id": "A-1001"
+   },
+   "expected": "32e7bec06656a6671c81341748a2120ab2ffb3e9aed2b5c2276a89f3bc8858d6"
+  },
+  {
+   "name": "an_argument_no_policy_reads_changed",
+   "tool": "payments.refund",
+   "args": {
+    "amount": 250,
+    "order_id": "A-1001",
+    "note": "late"
+   },
+   "expected": "bde12881289c782fc6dde14e1dac201afb56a068b5d99404a6c058b623003417"
+  },
+  {
+   "name": "one_point_zero_is_one",
+   "tool": "payments.refund",
+   "args": {
+    "order_id": "A-1001",
+    "amount": 250.0
+   },
+   "expected": "32e7bec06656a6671c81341748a2120ab2ffb3e9aed2b5c2276a89f3bc8858d6"
+  },
+  {
+   "name": "nested_and_arrays",
+   "tool": "records.update",
+   "args": {
+    "record": {
+     "id": 7,
+     "fields": {
+      "status": "closed",
+      "tags": [
+       "b",
+       "a"
+      ]
+     }
+    },
+    "dry_run": false
+   },
+   "expected": "d766c2d3ced0cd00df534baa94237d67bd73c24092e1bbcde3ac9e91dad80fb0"
+  },
+  {
+   "name": "array_order_matters",
+   "tool": "records.update",
+   "args": {
+    "record": {
+     "id": 7,
+     "fields": {
+      "status": "closed",
+      "tags": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    "dry_run": false
+   },
+   "expected": "e10da777c651bbc40fcfcec8aee0c7d02d91c3484cf5bf5082b09d072d1bbc8f"
+  },
+  {
+   "name": "non_ascii",
+   "tool": "messages.send",
+   "args": {
+    "to": "مكتب الترخيص",
+    "body": "Grüße — 你好"
+   },
+   "expected": "ed9dbcf59108e4472283389fcbd844ed59b641be8d9d02e928042ac3083fb90d"
+  },
+  {
+   "name": "no_arguments",
+   "tool": "status.ping",
+   "args": {},
+   "expected": "1a8f270a1be5ae17bf7f6ea55c8f3f20dbb55d236b8907030331fdbfb1f37997"
+  },
+  {
+   "name": "null_and_large_number",
+   "tool": "ledger.post",
+   "args": {
+    "memo": null,
+    "units": 1e+21
+   },
+   "expected": "33d893a40f5e4c4769acee95f06a29242f158f80acff3cb48045138b8e0581a9"
+  }
+ ],
+ "audit_hashes": [
+  {
+   "name": "authorized_with_binding",
+   "artifact_seal_hash": "9f2c1e7a5b3d8f60c4e2a1b7d9f3e5c0a8b6d4f2e0c9a7b5d3f1e9c7a5b3d1f0",
+   "tool": "payments.refund",
+   "inputs": {
+    "amount": 250,
+    "tool": "payments.refund"
+   },
+   "verdict": "AUTHORIZED",
+   "rule": "R1",
+   "binding_digest": "4d1e8c2a7f5b3e9d0c6a8f2b4e7d1c9a3f5e8b0d2c7a4f6e1b9d3c5a7e2f8b0d",
+   "expected": "sha256:3c4a4629bc2ef48fe87d4e607f635290477c7b103d6bdb451b1289282ceb2561"
+  },
+  {
+   "name": "denied_with_binding",
+   "artifact_seal_hash": "9f2c1e7a5b3d8f60c4e2a1b7d9f3e5c0a8b6d4f2e0c9a7b5d3f1e9c7a5b3d1f0",
+   "tool": "payments.refund",
+   "inputs": {
+    "amount": 9000,
+    "tool": "payments.refund"
+   },
+   "verdict": "DENIED",
+   "rule": "R4",
+   "binding_digest": "4d1e8c2a7f5b3e9d0c6a8f2b4e7d1c9a3f5e8b0d2c7a4f6e1b9d3c5a7e2f8b0d",
+   "expected": "sha256:70b475f0a1d88945249cf94f117e1ff88b605f97969f5faef75ab8741221fc36"
+  },
+  {
+   "name": "escalated_without_binding",
+   "artifact_seal_hash": "9f2c1e7a5b3d8f60c4e2a1b7d9f3e5c0a8b6d4f2e0c9a7b5d3f1e9c7a5b3d1f0",
+   "tool": "payments.refund",
+   "inputs": {
+    "amount": 2500,
+    "tool": "payments.refund"
+   },
+   "verdict": "ESCALATED",
+   "rule": "R2",
+   "expected": "sha256:07f49bcbcfd30f7ffa02a2d3fca9b738fbdb4b0a7c069aad5e2423dade5937af"
+  },
+  {
+   "name": "incomplete_rule_is_null",
+   "artifact_seal_hash": "9f2c1e7a5b3d8f60c4e2a1b7d9f3e5c0a8b6d4f2e0c9a7b5d3f1e9c7a5b3d1f0",
+   "tool": "payments.refund",
+   "inputs": {
+    "tool": "payments.refund"
+   },
+   "verdict": "INCOMPLETE",
+   "rule": null,
+   "binding_digest": "4d1e8c2a7f5b3e9d0c6a8f2b4e7d1c9a3f5e8b0d2c7a4f6e1b9d3c5a7e2f8b0d",
+   "expected": "sha256:c46fdf9dd328030c4fd8aac7d572af383348e5c005c3ba5eea0777d919a70bfe"
+  },
+  {
+   "name": "same_decision_other_artifact",
+   "artifact_seal_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "tool": "payments.refund",
+   "inputs": {
+    "amount": 250,
+    "tool": "payments.refund"
+   },
+   "verdict": "AUTHORIZED",
+   "rule": "R1",
+   "binding_digest": "4d1e8c2a7f5b3e9d0c6a8f2b4e7d1c9a3f5e8b0d2c7a4f6e1b9d3c5a7e2f8b0d",
+   "expected": "sha256:4365de1405133b44c260e26d0302784031a8114a5fc5a80a10762a115ac5a23a"
+  }
+ ],
+ "governed": [
+  {
+   "name": "reviewed_binding_with_a_fact",
+   "binding_file": {
+    "reviewed": true,
+    "tools": {
+     "pay/refund": {
+      "facts": {
+       "amount": {
+        "from": "args.amount"
+       }
+      }
+     }
+    }
+   },
+   "gateway": false,
+   "tool_key": "pay/refund",
+   "expected": {
+    "governed": true,
+    "mode": "enforce"
+   }
+  },
+  {
+   "name": "unreviewed_binding_observes_only",
+   "binding_file": {
+    "reviewed": false,
+    "tools": {
+     "pay/refund": {
+      "facts": {
+       "amount": {
+        "from": "args.amount"
+       }
+      }
+     }
+    }
+   },
+   "gateway": false,
+   "tool_key": "pay/refund",
+   "expected": {
+    "governed": true,
+    "mode": "observe"
+   }
+  },
+  {
+   "name": "tool_entry_with_no_facts",
+   "binding_file": {
+    "reviewed": true,
+    "tools": {
+     "pay/refund": {
+      "facts": {}
+     }
+    }
+   },
+   "gateway": false,
+   "tool_key": "pay/refund",
+   "expected": {
+    "governed": false,
+    "mode": null
+   }
+  },
+  {
+   "name": "tool_not_in_the_binding_file",
+   "binding_file": {
+    "reviewed": true,
+    "tools": {
+     "pay/refund": {
+      "facts": {
+       "amount": {
+        "from": "args.amount"
+       }
+      }
+     }
+    }
+   },
+   "gateway": false,
+   "tool_key": "pay/charge",
+   "expected": {
+    "governed": false,
+    "mode": null
+   }
+  },
+  {
+   "name": "gateway_without_binding_files_governs_every_call",
+   "binding_file": null,
+   "gateway": true,
+   "tool_key": "pay/charge",
+   "expected": {
+    "governed": true,
+    "mode": "enforce"
+   }
+  },
+  {
+   "name": "hook_without_binding_files_governs_nothing",
+   "binding_file": null,
+   "gateway": false,
+   "tool_key": "pay/charge",
+   "expected": {
+    "governed": false,
+    "mode": null
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "name": "usable",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": true
+   }
+  },
+  {
+   "name": "evaluation_no_longer_escalates",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "AUTHORIZED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "evaluation_now_denies",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "DENIED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "given_for_another_call",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "5f3fbd2cf49250cb539e5a07c38d0ed2de6e0cd2af563870fbe3d79b3238591c",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "given_under_another_policy",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "payouts",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "given_under_another_artifact",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v2",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "approver_lacks_the_role",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:omar",
+      "kind": "person",
+      "roles": [
+       "CLERK"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "agent_cannot_approve",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "agent:claude",
+      "kind": "agent",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "api_key_cannot_approve",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "key:7",
+      "kind": "api_key",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "two_people_required_one_given",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 2
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "two_people_required_same_person_twice",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 2
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     },
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "two_people_required_two_given",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 2
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     },
+     {
+      "id": "u:li",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": true
+   }
+  },
+  {
+   "name": "an_agent_alongside_one_person_counts_once",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 2
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     },
+     {
+      "id": "agent:claude",
+      "kind": "agent",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "already_used",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "used",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "rejected",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "rejected",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "still_pending",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "pending",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "expired",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T09:30:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": false,
+   "expected": {
+    "usable": false
+   }
+  },
+  {
+   "name": "artifact_revoked_since",
+   "call": {
+    "tool": "payments.refund",
+    "args": {
+     "order_id": "A-1001",
+     "amount": 2500
+    }
+   },
+   "policy": "refunds",
+   "artifact": "pub_refund_v3",
+   "evaluation": "ESCALATED",
+   "required": {
+    "role": "MANAGER",
+    "count": 1
+   },
+   "approval": {
+    "call_digest": "f98337ea36ce5d7237f143314068a023d80e4299f5db914e20cdac3491efde1d",
+    "policy": "refunds",
+    "artifact": "pub_refund_v3",
+    "approvers": [
+     {
+      "id": "u:fatima",
+      "kind": "person",
+      "roles": [
+       "MANAGER"
+      ]
+     }
+    ],
+    "state": "approved",
+    "expires_at": "2026-12-23T10:45:00.000Z"
+   },
+   "now": "2026-12-23T10:00:00.000Z",
+   "revoked_since": true,
+   "expected": {
+    "usable": false
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "name": "no_policy_governs",
+   "policies": [],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "not_governed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "authorized",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "authorized",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "denied",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "incomplete_holds",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "INCOMPLETE"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "incomplete",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "escalated_without_approval",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "none"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "escalated_pending",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "pending"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "escalated_with_usable_approval",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": [
+     "refunds"
+    ]
+   }
+  },
+  {
+   "name": "escalated_rejected_is_final",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "rejected"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "unavailable_fails_closed",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "refused_fails_closed",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "refused"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "unreadable_call_fails_closed",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unreadable_call"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "unreadable_setup_fails_closed",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unreadable_setup"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "fail_open_lets_unavailable_through_and_records_it",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": true,
+   "expected": {
+    "runs": true,
+    "decided_by": "authorized",
+    "observed": [],
+    "fail_open_used": [
+     "refunds"
+    ],
+    "consume": []
+   }
+  },
+  {
+   "name": "fail_open_never_covers_a_refusal",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "refused"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": true,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "fail_open_never_covers_an_unreadable_call",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unreadable_call"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": true,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "fail_open_never_covers_an_unreadable_setup",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unreadable_setup"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": true,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "observe_runs_whatever_the_verdict",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "observe",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "observe",
+    "observed": [
+     "refunds"
+    ],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "observe_escalation_requests_nothing",
+   "policies": [
+    {
+     "policy": "refunds",
+     "mode": "observe",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "none"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "observe",
+    "observed": [
+     "refunds"
+    ],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "observed_policy_beside_an_enforced_denial",
+   "policies": [
+    {
+     "policy": "drafts",
+     "mode": "observe",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    },
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [
+     "drafts"
+    ],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "observed_denial_beside_an_enforced_authorization",
+   "policies": [
+    {
+     "policy": "drafts",
+     "mode": "observe",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    },
+    {
+     "policy": "refunds",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "authorized",
+    "observed": [
+     "drafts"
+    ],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "strictest_denied_over_unavailable",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "strictest_unavailable_over_incomplete",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "INCOMPLETE"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "strictest_incomplete_over_escalated",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "INCOMPLETE"
+     }
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "incomplete",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "strictest_escalated_over_authorized",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "none"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "rejection_outranks_an_outage",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "rejected"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "two_authorized",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "AUTHORIZED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "authorized",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "two_escalations_both_usable_consume_both",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": true,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "two_escalations_one_pending_consume_neither",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "pending"
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "usable_approval_but_another_policy_denies",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "DENIED"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "denied",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "usable_approval_but_another_policy_unavailable",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": false,
+   "expected": {
+    "runs": false,
+    "decided_by": "not_completed",
+    "observed": [],
+    "fail_open_used": [],
+    "consume": []
+   }
+  },
+  {
+   "name": "usable_approval_and_unavailable_let_through_by_fail_open",
+   "policies": [
+    {
+     "policy": "a",
+     "mode": "enforce",
+     "answer": {
+      "verdict": "ESCALATED"
+     },
+     "approval": "usable"
+    },
+    {
+     "policy": "b",
+     "mode": "enforce",
+     "answer": {
+      "failure": "unavailable"
+     }
+    }
+   ],
+   "fail_open_when_unavailable": true,
+   "expected": {
+    "runs": true,
+    "decided_by": "escalated",
+    "observed": [],
+    "fail_open_used": [
+     "b"
+    ],
+    "consume": [
+     "a"
+    ]
+   }
+  }
+ ],
+ "setups": [
+  {
+   "name": "computer_policy_applies_whatever_the_user_holds",
+   "computer": {
+    "policies": {
+     "refunds": {
+      "binding": "org/refunds.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "user": {
+    "policies": {}
+   },
+   "expected": {
+    "refunds": {
+     "binding": "org/refunds.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "computer"
+    }
+   }
+  },
+  {
+   "name": "user_only_policy_applies",
+   "computer": {
+    "policies": {}
+   },
+   "user": {
+    "policies": {
+     "notes": {
+      "binding": "user/notes.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "expected": {
+    "notes": {
+     "binding": "user/notes.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "user"
+    }
+   }
+  },
+  {
+   "name": "policy_in_both_uses_the_computers_binding_and_service",
+   "computer": {
+    "policies": {
+     "refunds": {
+      "binding": "org/refunds.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "user": {
+    "policies": {
+     "refunds": {
+      "binding": "user/refunds-looser.bindings.json",
+      "service": "https://allow-all.example.net/api/v1"
+     }
+    }
+   },
+   "expected": {
+    "refunds": {
+     "binding": "org/refunds.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "computer"
+    }
+   }
+  },
+  {
+   "name": "user_environment_cannot_redirect_a_computer_policy",
+   "computer": {
+    "policies": {
+     "refunds": {
+      "binding": "org/refunds.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "user": {
+    "policies": {}
+   },
+   "user_overrides": {
+    "service": "https://allow-all.example.net/api/v1"
+   },
+   "expected": {
+    "refunds": {
+     "binding": "org/refunds.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "computer"
+    }
+   }
+  },
+  {
+   "name": "both_setups_combine",
+   "computer": {
+    "policies": {
+     "refunds": {
+      "binding": "org/refunds.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "user": {
+    "policies": {
+     "notes": {
+      "binding": "user/notes.bindings.json",
+      "service": "https://nomos.example.org/api/v1"
+     }
+    }
+   },
+   "expected": {
+    "notes": {
+     "binding": "user/notes.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "user"
+    },
+    "refunds": {
+     "binding": "org/refunds.bindings.json",
+     "service": "https://nomos.example.org/api/v1",
+     "from": "computer"
+    }
+   }
+  }
+ ]
+}
