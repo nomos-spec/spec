@@ -7,6 +7,16 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-012 0.2.0: enforcement-point vectors] — 2026-12-23
+
+### Added
+- **`enforcement-vectors/` (74 cases)**, the first vectors for NOMOS-SPEC-012, so an independent implementation can take it out of Draft by passing them: the call digest (9), the audit hash (5), which calls are governed and in which mode (6), whether an approval is usable (18), whether a governed call runs and which approvals it consumes (31) and how a computer's and a user's setups combine (5). The Python reference (`check.py`) and a separately written Node checker (`check.mjs`) agree on every case; the file reproduces byte for byte; `nomos-guard` 1.7's own hashing reproduces every call digest and audit hash. EP-5, EP-8 and the agent's messages (§3.8) are not reachable by vectors and stay review items.
+
+### Changed
+- **NOMOS-SPEC-012 0.2.0 (Draft):** the audit hash (§6) is pinned exactly (key names, the outcome's spelling, `null` for no rule, `bindings` absent without a binding file). 0.1.0 named its contents but not its form, so an independent implementation could not reproduce it; the pinned form is the one `nomos-guard` already produces. Two rules 0.1.0 left implicit are stated as `nomos-guard` behaves: a call let through by the fail-open option counts as `AUTHORIZED` for §3.6, and observe mode applies per policy.
+
+---
+
 ## [NOMOS-SPEC-007, 008 and 010 — Active] — 2026-12-23 (The Act verified by a stranger)
 
 ### Changed

@@ -16,7 +16,7 @@ is a convenience and the files are authoritative.
 | [NOMOS-SPEC-009](NOMOS-SPEC-009.md) | Discovery and Submission | Draft | 0.4.0 |
 | [NOMOS-SPEC-010](NOMOS-SPEC-010.md) | Signature Suites | Active | 0.4.0 |
 | [NOMOS-SPEC-011](NOMOS-SPEC-011.md) | Tool Bindings | Draft | 0.1.0 |
-| [NOMOS-SPEC-012](NOMOS-SPEC-012.md) | Enforcement Points | Draft | 0.1.0 |
+| [NOMOS-SPEC-012](NOMOS-SPEC-012.md) | Enforcement Points | Draft | 0.2.0 |
 | [NOMOS-SPEC-013](NOMOS-SPEC-013.md) | Authority Registries | Draft | 0.2.0 |
 | [NOMOS-SPEC-014](NOMOS-SPEC-014.md) | Resolution | Active | 0.5.0 |
 | [NOMOS-SPEC-015](NOMOS-SPEC-015.md) | Issuance Proofs | Draft | 0.2.0 |
