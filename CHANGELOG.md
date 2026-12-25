@@ -7,6 +7,13 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [NOMOS-SPEC-008 — erratum] — 2026-12-26
+
+### Fixed
+- **NOMOS-SPEC-008's status note agrees with its header and its vectors.** It still called the document a Draft and counted forty-three vectors; the document has been Active since 2026-12-23 and `act-vectors/vectors.json` holds 46. The count was reported by **1OF1 Research**, along with the count in §10 corrected on 2026-12-23. No requirement, vector or verdict changes.
+
+---
+
 ## [NOMOS-SPEC-012 0.2.0: enforcement-point vectors] — 2026-12-23
 
 ### Added
