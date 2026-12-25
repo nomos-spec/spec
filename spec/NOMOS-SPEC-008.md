@@ -43,9 +43,9 @@ The consequence is a different security property from a gateway's. An agent is f
 every NOMOS component. Its act still cannot take effect, because the only system able to make the
 change is the one that demands the proof.
 
-**Status of this document.** Draft, published with a reference implementation and forty-three test
-vectors (§10). Two implementations by the authors pass every vector; promotion from Draft awaits a
-second-party implementation.
+**Status of this document.** Active since 2026-12-23. It is published with a reference implementation
+and forty-six test vectors (§10). Two implementations by the authors and a second, independent one
+pass every vector; §10 states plainly what that covers and what it does not.
 
 ---
 
