@@ -7,6 +7,16 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Chain vectors README — erratum; Working Group seat] — 2026-12-26
+
+### Added
+- **1OF1 Research joins the Working Group** (`GOVERNANCE.md`). The seat was offered on 2026-12-23 on [#60](https://github.com/nomos-spec/spec/pull/60) for `nomos-verifier`, and accepted there the same day.
+
+### Fixed
+- **The chain vectors README counts 78 listed orders, not 91** (`chain-of-trust-vectors/README.md`, rev. 1.9). `vectors-1.9.json` has listed 78 orders across its 37 cases since it was published; only the README's number was wrong. Reported by **1OF1 Research**. No vector or verdict changes.
+
+---
+
 ## [NOMOS-SPEC-008 — erratum] — 2026-12-26
 
 ### Fixed
