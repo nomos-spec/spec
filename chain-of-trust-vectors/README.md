@@ -123,7 +123,7 @@ npx tsx chain-of-trust-vectors/check-1.9.ts                                     
 python3 chain-of-trust-vectors/generate_19.py > chain-of-trust-vectors/vectors-1.9.json     # byte-identical
 ```
 
-Both pass all 37, in all 91 listed orders. On every artifact verdict in both vector files they
+Both pass all 37, in all 78 listed orders. On every artifact verdict in both vector files they
 agree on nine fields. A mutant that checks scope only after choosing a path (the rev. 1.8
 behaviour) fails exactly the two scope-aware selection cases. Both implementations are by the
 authors, so neither is independent. The rev. 1.9 call for an independent implementation stands.
