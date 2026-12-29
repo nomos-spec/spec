@@ -3,7 +3,7 @@
 **Status:** Draft
 **Version:** 0.1.0
 **Proposed:** 2026-11-07
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Used by:** NOMOS-SPEC-012 (Enforcement Points)
 
 ---

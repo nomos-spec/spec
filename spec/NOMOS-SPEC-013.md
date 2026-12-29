@@ -3,7 +3,7 @@
 **Status:** Draft
 **Version:** 0.2.0
 **Proposed:** 2026-11-07
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001, NOMOS-SPEC-004, NOMOS-SPEC-005, NOMOS-SPEC-006, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-010
 
 ---

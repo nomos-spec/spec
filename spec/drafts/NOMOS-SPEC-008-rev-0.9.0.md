@@ -3,7 +3,7 @@
 **Status:** Draft (proposed revision)
 **Version:** 0.9.0 (amends 0.8.0)
 **Proposed:** 2026-11-14
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Defines:** `data_contract.gates` (for NOMOS-SPEC-001 at its next amendment)
 
 ---

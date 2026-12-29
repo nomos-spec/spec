@@ -3,7 +3,7 @@
 **Status:** Draft (proposed amendment)
 **Version:** 2.7.0 (amends 2.6.0)
 **Proposed:** 2026-12-03
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-010 0.3.0, NOMOS-SPEC-007 rev. 1.12.0
 **Implements:** [RFC-0002](../../proposals/RFC-0002-dual-signatures.md) (dual signatures)
 
