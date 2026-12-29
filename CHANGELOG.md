@@ -24,6 +24,13 @@ Spec versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Company name in every specification] — 2026-12-29
+
+### Changed
+- The **Authors** line of all 16 specifications and all 14 drafts in `spec/drafts/` names **SafeHaven LLC**, the copyright holder in the licence files, in place of "Safehaven AI Corp.". Editorial only: no requirement, version, status or test vector changes.
+
+---
+
 ## [NOMOS-SPEC-012 0.2.0: enforcement-point vectors] — 2026-12-23
 
 ### Added

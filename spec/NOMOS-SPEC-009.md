@@ -6,7 +6,7 @@
 **Extends:** NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-007 rev. 1.9.0, NOMOS-SPEC-010 0.2.0
 **Proposed:** 2026-10-26
 **Implements:** RFC-0001 change 8
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

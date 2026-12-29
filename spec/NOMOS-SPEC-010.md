@@ -4,7 +4,7 @@
 **Version:** 0.4.0
 **Proposed:** 2026-10-26 (RFC-0001, accepted)
 **Active since:** 2026-12-23: a second, independent implementation passed all 71 suite vectors (§8)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Used by:** NOMOS-SPEC-007 rev. 1.9, NOMOS-SPEC-008 0.6.0, NOMOS-SPEC-009. The suites added in 0.3.0 are to be adopted by the specifications that define each object, as proposed in RFC-0002 (dual signatures)
 
 ---

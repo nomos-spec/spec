@@ -3,7 +3,7 @@
 **Status:** Draft (proposed amendment)
 **Version:** 2.2.0 (amends 2.1.0)
 **Proposed:** 2026-09-27
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

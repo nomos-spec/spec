@@ -5,7 +5,7 @@
 **Proposed:** 2026-11-11
 **Revised:** 2026-12-05 (0.5.0: every classical suite and dual registrar keys, §2.1–§2.2); 2026-11-13 (0.4.0: deferral, and registrars run by the institutions themselves: delegation by recognition, key rotation, per-log heads under either suite, the HTTP binding, discovery by DNS; 0.3.0: context fidelity; see §10)
 **Active since:** 2026-11-13 — a second, independent resolver passed every published 0.3.0 vector (§10)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001, NOMOS-SPEC-006, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-010, NOMOS-SPEC-013
 
 ---

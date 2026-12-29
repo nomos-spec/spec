@@ -5,7 +5,7 @@
 **Extends:** NOMOS-SPEC-001 v2.2.0, NOMOS-SPEC-010 0.1.0
 **Proposed:** 2026-10-26
 **Implements:** RFC-0001 changes 2, 3 and 4 (`proposals/RFC-0001-act-enforcement-phase-0.md`)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

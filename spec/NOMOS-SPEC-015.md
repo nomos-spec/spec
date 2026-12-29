@@ -4,7 +4,7 @@
 **Version:** 0.2.0
 **Proposed:** 2026-11-12
 **Revised:** 2026-11-12 (0.2.0: consents only from certified holders; currency judged when the seal was made; see §10)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-013, NOMOS-SPEC-014
 
 ---

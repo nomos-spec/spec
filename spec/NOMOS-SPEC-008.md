@@ -5,7 +5,7 @@
 **Extends:** NOMOS-SPEC-001 v2.2.0 with amendment 2.3.0, NOMOS-SPEC-007 rev. 1.9.0, NOMOS-SPEC-010 0.1.0
 **Proposed:** 2026-09-27
 **Active since:** 2026-12-23: a second, independent verifier passed every published 0.7.0 vector and all 1,804 derived mutants (§10)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

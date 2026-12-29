@@ -5,7 +5,7 @@
 **Extends:** NOMOS-SPEC-001 v2.0.0  
 **Published:** 2026-06-05  
 **Updated:** 2026-07-27  
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

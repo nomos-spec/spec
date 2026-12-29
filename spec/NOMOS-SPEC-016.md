@@ -3,7 +3,7 @@
 **Status:** Draft
 **Version:** 0.1.0
 **Proposed:** 2026-11-29
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 **Uses:** NOMOS-SPEC-001 (amendment 2.6.0), NOMOS-SPEC-006, NOMOS-SPEC-007, NOMOS-SPEC-008, NOMOS-SPEC-009
 **Implements:** the conserved-state direction of research note R-12
 

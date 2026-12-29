@@ -5,7 +5,7 @@
 **Extends:** NOMOS-SPEC-001 v2.1.0
 **Published:** 2026-08-27
 **Active since:** 2026-12-23: a second, independent implementation passed its vectors in every listed presentation order (§8.2)
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 

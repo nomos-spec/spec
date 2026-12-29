@@ -4,7 +4,7 @@
 **Version:** 2.3.0 (amends 2.2.0)
 **Proposed:** 2026-10-26
 **Implements:** RFC-0001 change 7
-**Authors:** Safehaven AI Corp. / NOMOS Protocol Working Group
+**Authors:** SafeHaven LLC / NOMOS Protocol Working Group
 
 ---
 
